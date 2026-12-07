@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@nuxt/ui";
 
 @theme {
   --font-sans: "Google Sans Flex", ui-sans-serif, system-ui, sans-serif;
@@ -60,6 +61,14 @@
   h6 {
     font-family: var(--font-heading);
     color: var(--color-primary);
+  }
+
+  body {
+    background-color: var(--color-paper);
+    /* Undo Nuxt UI's body defaults (neutral text colour, antialiasing) so pages look as they did before it. */
+    color: inherit;
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
   }
 }
 

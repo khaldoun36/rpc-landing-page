@@ -1,19 +1,20 @@
-import tailwindcss from "@tailwindcss/vite";
-
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   devtools: { enabled: true },
-  modules: ["@nuxt/fonts"],
+  // Nuxt UI also registers @nuxt/fonts, @nuxt/icon and the Tailwind Vite plugin.
+  modules: ["@nuxt/ui"],
   css: ["~/assets/css/main.css"],
+  ui: {
+    // No dark theme exists, so skip @nuxtjs/color-mode and its injected script.
+    colorMode: false,
+    theme: { unstyled: true },
+  },
   fonts: {
     families: [
       // Weight ranges request the variable font files.
       { name: "Parkinsans", provider: "google", weights: ["300 800"] },
       { name: "Google Sans Flex", provider: "google", weights: ["1 1000"] },
     ],
-  },
-  vite: {
-    plugins: [tailwindcss()],
   },
 });
