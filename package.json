@@ -1,0 +1,26 @@
+{
+  "name": "rpc-landing-page",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "@nuxt/fonts": "^1.2.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "nuxt": "^4.7.1",
+    "tailwindcss": "^4.3.5",
+    "vue": "^3.5.46",
+    "vue-router": "^5.5.3"
+  },
+  "packageManager": "pnpm@12.3.4",
+  "devDependencies": {
+    "prettier": "^3.10.1",
+    "prettier-plugin-tailwindcss": "^0.8.1"
+  }
+}

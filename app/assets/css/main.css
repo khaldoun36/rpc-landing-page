@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Google Sans Flex", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Parkinsans", ui-sans-serif, system-ui, sans-serif;
+
+  --color-primary: #3e2213;
+  --color-accent-001: #eb6424;
+  --color-paper: #f6f5f2;
+
+  --default-border-width: 0.75px;
+  --default-outline-width: 0.75px;
+
+  /* Untitled UI type scale, replacing Tailwind's defaults. */
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-md: 1rem;
+  --text-md--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.875rem;
+
+  --text-display-xs: 1.5rem;
+  --text-display-xs--line-height: 2rem;
+  --text-display-sm: 1.875rem;
+  --text-display-sm--line-height: 2.375rem;
+  --text-display-md: 2.25rem;
+  --text-display-md--line-height: 2.75rem;
+  --text-display-md--letter-spacing: -0.02em;
+  --text-display-lg: 3rem;
+  --text-display-lg--line-height: 3.75rem;
+  --text-display-lg--letter-spacing: -0.02em;
+  --text-display-xl: 3.75rem;
+  --text-display-xl--line-height: 4.5rem;
+  --text-display-xl--letter-spacing: -0.02em;
+  --text-display-2xl: 4.5rem;
+  --text-display-2xl--line-height: 5.625rem;
+  --text-display-2xl--letter-spacing: -0.02em;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-primary);
+    outline-color: var(--color-primary);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
+    color: var(--color-primary);
+  }
+}
+
+@layer components {
+  .grid-layout {
+    /* Mobile */
+    --outer: 1rem;
+    --breakout: 0rem;
+    --content: 1fr;
+
+    display: grid;
+    grid-template-columns:
+      [full-width-start] var(--outer)
+      [breakout-start] var(--breakout)
+      [content-container-start] var(--content)
+      [content-container-end] var(--breakout)
+      [breakout-end] var(--outer)
+      [full-width-end];
+
+    /* Tablet */
+    @media (width >= 48rem) {
+      --outer: 1.5rem;
+      --breakout: 0.5rem;
+      --content: 1fr;
+    }
+
+    /* Desktop */
+    @media (width >= 80rem) {
+      --outer: 1fr;
+      --breakout: 2rem;
+      --content: 76rem;
+      position: relative;
+
+      /* Lines on the breakout edges: an abspos grid child uses its grid area as containing block, so it spans full height without taking a cell. */
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        height: 100vh;
+        grid-column: breakout;
+        border-inline: var(--default-border-width) solid;
+        pointer-events: none;
+      }
+    }
+
+    /* Placement */
+    > * {
+      grid-column: content-container;
+    }
+
+    > .breakout {
+      grid-column: breakout;
+    }
+
+    > .full-width {
+      grid-column: full-width;
+    }
+  }
+}
