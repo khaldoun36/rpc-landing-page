@@ -9,7 +9,7 @@
       aria-hidden="true"
       viewBox="0 0 200 40"
       preserveAspectRatio="none"
-      class="absolute top-[18%] -left-[0.15em] -z-10 h-[72%] w-[calc(100%+0.3em)] fill-accent-001"
+      class="absolute top-[8%] left-[-0.15em] -z-10 h-[82%] w-[calc(100%+0.3em)] fill-accent-001"
     >
       <path
         d="M4 10C28 6 62 8 98 6S168 3 196 7C193 13 198 19 195 25C197 29 194 32 197 35C158 37 122 34 86 36S24 38 5 34C2 28 6 22 2 16C4 14 2 12 4 10Z"

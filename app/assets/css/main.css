@@ -5,9 +5,15 @@
   --font-sans: "Google Sans Flex", ui-sans-serif, system-ui, sans-serif;
   --font-heading: "Parkinsans", ui-sans-serif, system-ui, sans-serif;
 
+  /* Palette: Espresso (brand, text, borders), Tangerine (primary accent), Butter Yellow (secondary accent),
+     Terracotta (midtone), Vanilla (background). */
   --color-primary: #3e2213;
   --color-accent-001: #eb6424;
-  --color-paper: #f6f5f2;
+  --color-accent-002: #f4c95d;
+  --color-accent-003: #b84a27;
+  --color-accent-004: #6b8043;
+  --color-accent-005: #287d7b;
+  --color-paper: #fff8ec;
 
   --default-border-width: 0.75px;
   --default-outline-width: 0.75px;

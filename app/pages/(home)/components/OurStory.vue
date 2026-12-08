@@ -8,19 +8,17 @@
   >
     <!-- Equal split from lg; padding lives in the columns so the copy's border-l meets both section borders. -->
     <div class="col-[content-container] grid lg:grid-cols-2">
-      <!-- 4:5 portrait (export ~1600×2000): exact on desktop, cropped to a square when stacked. Centred beside the copy. -->
+      <!-- 4:5 frame on desktop, square when stacked. object-top keeps the founders' faces in both crops. Centred beside the copy. -->
       <div class="pt-8 lg:self-center lg:pr-8 lg:pb-8">
-        <!-- Placeholder: swap the div for <NuxtImg src="…" alt="…" class="aspect-square size-full object-cover object-center lg:aspect-[4/5]" />;
-             change object-center (e.g. object-[50%_30%]) to choose what stays in view in the square crop. -->
-        <div
-          role="img"
-          aria-label="The Roasted Positivity Club founders"
-          class="grid aspect-square place-items-center border bg-primary/5 lg:aspect-[4/5]"
-        >
-          <span aria-hidden="true" class="text-sm uppercase">
-            Founders Photo Placeholder
-          </span>
-        </div>
+        <img
+          src="/images/about-us.jpeg"
+          alt="The two founders of Roasted Positivity Club standing arm in arm, one giving a thumbs up"
+          width="960"
+          height="1280"
+          loading="lazy"
+          decoding="async"
+          class="aspect-square w-full border object-cover object-top lg:aspect-[4/5]"
+        />
       </div>
 
       <div class="py-12 lg:border-l lg:py-16 lg:pl-12">
