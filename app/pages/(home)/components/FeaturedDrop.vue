@@ -1,5 +1,17 @@
 <script setup lang="ts">
-const { add } = useCart();
+const cart = useCartStore();
+
+const drop001: CartProduct = {
+  id: "drop-001",
+  name: "Drop 001",
+  subtitle: "House Blend · 250g",
+  price: 9900,
+};
+
+function addToCart() {
+  cart.addItem(drop001);
+  cart.isOpen = true;
+}
 
 const roast = { level: 5, steps: 7, label: "Medium-Dark Roast" };
 </script>
@@ -46,7 +58,9 @@ const roast = { level: 5, steps: 7, label: "Medium-Dark Roast" };
             </h2>
             <p class="text-xs tracking-wider uppercase">House Blend · 250g</p>
           </div>
-          <p class="font-heading text-lg whitespace-nowrap">AED 00.00</p>
+          <p class="font-heading text-lg whitespace-nowrap tabular-nums">
+            {{ formatPrice(drop001.price) }}
+          </p>
         </header>
 
         <dl class="flex flex-col gap-4 border-t pt-6">
@@ -87,7 +101,7 @@ const roast = { level: 5, steps: 7, label: "Medium-Dark Roast" };
           </div>
         </dl>
 
-        <UButton variant="cta" class="mt-auto" @click="add"
+        <UButton variant="cta" class="mt-auto" @click="addToCart"
           >Add to Cart</UButton
         >
       </article>

@@ -3,7 +3,7 @@ export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   devtools: { enabled: true },
   // Nuxt UI also registers @nuxt/fonts, @nuxt/icon and the Tailwind Vite plugin.
-  modules: ["@nuxt/ui"],
+  modules: ["@nuxt/ui", "@pinia/nuxt"],
   css: ["~/assets/css/main.css"],
   pages: {
     // Pages live in their own folders with page-only components beside them; those must not become routes.

@@ -7,7 +7,17 @@ const links = [
   { label: "Your Stories", to: "/stories" },
 ];
 
-const { count: cartCount, isOpen: cartOpen } = useCart();
+const cart = useCartStore();
+const {
+  items,
+  itemCount: cartCount,
+  isOpen: cartOpen,
+  isEmpty,
+  subtotal,
+  amountToFreeShipping,
+  hasFreeShipping,
+  freeShippingProgress,
+} = storeToRefs(cart);
 const cartItems = computed(
   () => `${cartCount.value} ${cartCount.value === 1 ? "item" : "items"}`,
 );
@@ -82,7 +92,9 @@ if (import.meta.client) {
               'flex h-16 shrink-0 items-center justify-between border-b px-4 sm:px-6 lg:h-17',
             title: 'text-display-xs',
             description: 'sr-only',
-            body: 'flex flex-1 flex-col items-center justify-center gap-2 px-4 text-center sm:px-6',
+            body: 'flex flex-1 flex-col overflow-y-auto px-4 sm:px-6',
+            footer:
+              'flex shrink-0 items-baseline justify-between border-t px-4 py-6 text-lg sm:px-6',
           }"
         >
           <UButton
@@ -104,17 +116,109 @@ if (import.meta.client) {
           </template>
 
           <template #body>
-            <!-- shortcut: the cart state is only a count, so there are no line items to list yet. -->
-            <p class="text-xl">
-              {{
-                cartCount === 0
-                  ? "Your cart is empty."
-                  : `${cartItems} in your cart.`
-              }}
-            </p>
-            <p v-if="cartCount === 0" class="font-sans text-md">
-              Items you add will show up here.
-            </p>
+            <!-- Free shipping notice: full-bleed under the drawer header, split off by the default border. -->
+            <div class="-mx-4 border-b px-4 py-4 sm:-mx-6 sm:px-6">
+              <p aria-live="polite" class="text-md">
+                <template v-if="isEmpty">
+                  Free shipping on orders of
+                  <span class="tabular-nums">{{
+                    formatPrice(cart.freeShippingThreshold)
+                  }}</span>+
+                </template>
+                <template v-else-if="hasFreeShipping">
+                  You've unlocked free shipping
+                </template>
+                <template v-else>
+                  Add
+                  <span class="tabular-nums">{{
+                    formatPrice(amountToFreeShipping)
+                  }}</span>
+                  more for free shipping
+                </template>
+              </p>
+              <div
+                v-if="!isEmpty"
+                aria-hidden="true"
+                class="mt-3 h-1 bg-primary/15"
+              >
+                <div
+                  class="h-full transition-[width,background-color] duration-500 ease-out"
+                  :class="hasFreeShipping ? 'bg-accent-001' : 'bg-primary'"
+                  :style="{ width: `${freeShippingProgress}%` }"
+                />
+              </div>
+            </div>
+
+            <div
+              v-if="isEmpty"
+              class="flex flex-1 flex-col items-center justify-center gap-2 text-center"
+            >
+              <p class="text-xl">Your cart is empty.</p>
+              <p class="font-sans text-md">Items you add will show up here.</p>
+            </div>
+
+            <ul v-else>
+              <li
+                v-for="item in items"
+                :key="item.id"
+                class="flex flex-col gap-3 border-b py-6"
+              >
+                <div class="flex items-start justify-between gap-4">
+                  <div>
+                    <p class="text-lg">{{ item.name }}</p>
+                    <p class="font-sans text-xs tracking-wider uppercase">
+                      {{ item.subtitle }}
+                    </p>
+                  </div>
+                  <p class="text-lg whitespace-nowrap tabular-nums">
+                    {{ formatPrice(item.price * item.quantity) }}
+                  </p>
+                </div>
+
+                <div class="flex items-center justify-between gap-4">
+                  <div class="flex items-center border">
+                    <UButton
+                      variant="nav"
+                      :aria-label="`Decrease quantity of ${item.name}`"
+                      class="px-3 py-1 text-lg"
+                      @click="cart.updateQuantity(item.id, item.quantity - 1)"
+                    >
+                      −
+                    </UButton>
+                    <span
+                      class="min-w-8 text-center text-md tabular-nums"
+                      aria-live="polite"
+                    >
+                      <span class="sr-only">Quantity </span>{{ item.quantity }}
+                    </span>
+                    <UButton
+                      variant="nav"
+                      :aria-label="`Increase quantity of ${item.name}`"
+                      class="px-3 py-1 text-lg"
+                      @click="cart.updateQuantity(item.id, item.quantity + 1)"
+                    >
+                      +
+                    </UButton>
+                  </div>
+                  <p class="font-sans text-xs tabular-nums">
+                    {{ formatPrice(item.price) }} each
+                  </p>
+                  <UButton
+                    variant="nav"
+                    :aria-label="`Remove ${item.name} from cart`"
+                    class="-mr-2 px-2 py-1 text-md"
+                    @click="cart.removeItem(item.id)"
+                  >
+                    Remove
+                  </UButton>
+                </div>
+              </li>
+            </ul>
+          </template>
+
+          <template v-if="!isEmpty" #footer>
+            <span>Subtotal</span>
+            <span class="tabular-nums">{{ formatPrice(subtotal) }}</span>
           </template>
         </UDrawer>
       </div>
