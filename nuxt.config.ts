@@ -3,7 +3,7 @@ export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   devtools: { enabled: true },
   // Nuxt UI also registers @nuxt/fonts, @nuxt/icon and the Tailwind Vite plugin.
-  modules: ["@nuxt/ui", "@pinia/nuxt"],
+  modules: ["@nuxt/ui", "@pinia/nuxt", "@nuxt/content"],
   css: ["~/assets/css/main.css"],
   pages: {
     // Pages live in their own folders with page-only components beside them; those must not become routes.
@@ -13,6 +13,10 @@ export default defineNuxtConfig({
     // No dark theme exists, so skip @nuxtjs/color-mode and its injected script.
     colorMode: false,
     theme: { unstyled: true },
+  },
+  content: {
+    // Node 22.5+ ships node:sqlite, so no native better-sqlite3 build is needed.
+    experimental: { sqliteConnector: "native" },
   },
   fonts: {
     families: [

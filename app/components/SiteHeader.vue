@@ -66,7 +66,7 @@ if (import.meta.client) {
             <UButton
               :to="link.to"
               variant="nav"
-              class="px-6 py-3 text-lg whitespace-nowrap"
+              class="px-6 py-3.5 text-md whitespace-nowrap uppercase"
             >
               {{ link.label }}
             </UButton>
@@ -102,7 +102,7 @@ if (import.meta.client) {
           <UButton
             variant="nav"
             :aria-label="`Cart, ${cartItems}`"
-            class="flex size-full items-center justify-center px-2 text-md whitespace-nowrap tabular-nums lg:px-6 lg:text-lg"
+            class="flex size-full items-center justify-center px-2 text-md whitespace-nowrap uppercase tabular-nums lg:px-6"
           >
             Cart | {{ cartCount }}
           </UButton>
@@ -262,7 +262,7 @@ if (import.meta.client) {
                 <UButton
                   :to="link.to"
                   variant="nav"
-                  class="-mx-2 px-2 py-3 text-display-xs"
+                  class="-mx-2 px-2 py-3 text-md uppercase"
                   @click="menuOpen = false"
                 >
                   {{ link.label }}

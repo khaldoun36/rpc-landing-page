@@ -8,15 +8,16 @@ const accentClasses = [
   "hover:bg-accent-003 active:bg-accent-003 focus-within:bg-accent-003 hover:text-paper active:text-paper focus-within:text-paper hover:[&_h3]:text-paper active:[&_h3]:text-paper focus-within:[&_h3]:text-paper",
 ];
 
-// shortcut: placeholder stories until real community stories (and story pages) exist.
-const stories = Array.from({ length: 6 }, (_, i) => ({
-  class: accentClasses[i % accentClasses.length],
-  tag: "Community",
-  date: `2026-${String(12 - i).padStart(2, "0")}-01`,
-  title: `Community story ${String(i + 1).padStart(2, "0")}`,
-  excerpt:
-    "Placeholder excerpt. Swap in a real story from the community: who they are, where they drink their coffee and who they share it with.",
-}));
+// Stories live in content/stories/*.md (Nuxt Content), newest first.
+const { data: stories } = await useAsyncData("stories", () =>
+  queryCollection("stories").order("date", "DESC").all(),
+);
+const items = computed(() =>
+  (stories.value ?? []).map((story, i) => ({
+    ...story,
+    class: accentClasses[i % accentClasses.length],
+  })),
+);
 
 /** "2026-12-01" → "01.12.2026" (day first, as in the UAE). */
 const displayDate = (iso: string) => iso.split("-").reverse().join(".");
@@ -110,18 +111,29 @@ watch(
     <UCarousel
       ref="carousel"
       v-slot="{ item }"
-      :items="stories"
+      :items="items"
       align="start"
       class="col-[breakout] border-t"
       :ui="{
         viewport: 'overflow-hidden',
         container: 'flex',
-        item: 'min-w-0 shrink-0 grow-0 basis-[85%] border-r px-4 transition-colors md:basis-[45%] [&_h3]:transition-colors md:px-6 lg:basis-[35%] xl:basis-[28%] xl:px-8',
+        item: 'min-w-0 shrink-0 grow-0 basis-[85%] border-r transition-colors md:basis-[45%] lg:basis-[35%] xl:basis-[28%] [&_h3]:transition-colors',
       }"
     >
-      <article class="flex h-full flex-col gap-3 py-8">
-        <!-- Polaroid print proportions (88 × 107 mm). Swap for <NuxtImg … class="aspect-[88/107] w-full object-cover" />. -->
+      <!-- relative: the "Read more" link's overlay span stretches over the whole card, so anywhere is clickable.
+           Nothing between here and the link may be positioned. Padding lives here so the card fills its slide. -->
+      <article
+        class="relative flex h-full flex-col gap-3 px-4 py-8 md:px-6 xl:px-8"
+      >
+        <!-- Polaroid print proportions (88 × 107 mm). -->
+        <img
+          v-if="item.image"
+          :src="item.image"
+          :alt="`${item.title} photo`"
+          class="mb-3 aspect-[88/107] w-full border object-cover"
+        />
         <div
+          v-else
           role="img"
           :aria-label="`${item.title} photo`"
           class="mb-3 grid aspect-[88/107] place-items-center border bg-primary/5"
@@ -137,7 +149,14 @@ watch(
         <h3 class="font-heading text-lg font-medium md:text-xl">
           {{ item.title }}
         </h3>
-        <p class="line-clamp-3 font-sans text-md">{{ item.excerpt }}</p>
+        <p class="line-clamp-3 font-sans text-md">{{ item.description }}</p>
+        <UButton
+          :to="item.path"
+          class="mt-auto self-start bg-primary px-2 py-1 font-sans text-xs tracking-wider text-paper uppercase"
+        >
+          Read more<span class="sr-only">: {{ item.title }}</span>
+          <span class="absolute inset-0" aria-hidden="true" />
+        </UButton>
       </article>
     </UCarousel>
   </section>

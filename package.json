@@ -11,6 +11,7 @@
     "format": "prettier --write ."
   },
   "dependencies": {
+    "@nuxt/content": "^3.17.0",
     "@nuxt/fonts": "^1.2.2",
     "@nuxt/ui": "^4.13.1",
     "@pinia/nuxt": "^1.0.3",
