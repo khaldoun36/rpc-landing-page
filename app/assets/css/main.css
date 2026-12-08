@@ -107,7 +107,6 @@
         content: "";
         position: absolute;
         inset: 0;
-        height: 100vh;
         grid-column: breakout;
         border-inline: var(--default-border-width) solid;
         pointer-events: none;

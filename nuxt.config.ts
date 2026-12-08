@@ -5,6 +5,10 @@ export default defineNuxtConfig({
   // Nuxt UI also registers @nuxt/fonts, @nuxt/icon and the Tailwind Vite plugin.
   modules: ["@nuxt/ui"],
   css: ["~/assets/css/main.css"],
+  pages: {
+    // Pages live in their own folders with page-only components beside them; those must not become routes.
+    pattern: ["**/*.vue", "!**/components/**"],
+  },
   ui: {
     // No dark theme exists, so skip @nuxtjs/color-mode and its injected script.
     colorMode: false,

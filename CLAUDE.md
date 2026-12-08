@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Landing page for Roasted Positivity Club, built on Nuxt 4 (Vue 3) with Tailwind CSS v4 and Nuxt UI in unstyled mode. `app/app.vue` wraps everything in `<UApp>` and renders the sticky `SiteHeader` above the page grid.
+Landing page for Roasted Positivity Club, built on Nuxt 4 (Vue 3) with Tailwind CSS v4 and Nuxt UI in unstyled mode. `app/app.vue` wraps everything in `<UApp>` and renders the sticky `SiteHeader` above `<NuxtPage />`. Each page in `app/pages/` owns its `<main class="grid-layout">`. Only the homepage exists so far, so the nav's other links 404.
 
 `@nuxt/ui` is the only module in `nuxt.config.ts`. It registers the Tailwind Vite plugin, `@nuxt/fonts` and `@nuxt/icon` itself, so don't add those again. `ui.theme.unstyled` strips Nuxt UI's component classes (style components via `class`/`ui` props) and `ui.colorMode` is off. `app/assets/css/main.css` imports `tailwindcss` then `@nuxt/ui`. Nuxt UI's own `body` text colour and antialiasing are undone in our `body` rule, and its `--color-primary` default is overridden by ours. There is no `tailwind.config.js`: v4 theme changes go in that CSS file under `@theme`.
 
@@ -14,11 +14,15 @@ Brand colors are `--color-*` tokens in that same `@theme`: `primary` is the core
 
 Borders and outlines default to `--color-primary` (a base-layer rule on `*`), and `--default-border-width` and `--default-outline-width` are 0.75px, so plain `border`, `border-t` etc., `divide-x/y` and `outline` use it. Don't hard-code `border-[1px]`.
 
-Header: `app/components/SiteHeader.vue` is a sticky `.grid-layout` rendered in `app.vue` before the page grid, so its logo, nav and cart line up with the page's content column. Below `lg` the nav drops to a second row. The cart count is a `useState("cart-count")` placeholder; a real cart should write to it.
+Header: `app/components/SiteHeader.vue` is a sticky `.grid-layout` rendered in `app.vue` before the page grid, so its logo, nav and cart line up with the page's content column. Below `lg` the nav moves into a non-modal top `UDrawer` toggled by a two-line hamburger, and the cart stays in the header. The drawer is portalled into `#__nuxt`, because Nuxt UI makes that element `isolate` and the default body portal would cover the header. While it is open, Reka's `useBodyScrollLock` (from `reka-ui`, a direct dependency pinned to Nuxt UI's version) locks scrolling. It also sets `body { pointer-events: none }`, so the header and drawer carry `pointer-events-auto`. The cart button opens a modal right-side `UDrawer`, full width on mobile and `sm:max-w-md` above that, with an empty-state placeholder. Only one of the menu and cart drawers is open at a time. Its overlay needs `pointer-events-auto` because the header has it. Cart state lives in `app/composables/useCart.ts` (`count`, `isOpen`, `add()`), shared by the header drawer and product CTAs. It only holds a count so far, no line items.
+
+Buttons and links: use `UButton` for every link (`to`) and button, not `<button>`, `<a>` or `NuxtLink`. Custom variants are defined in `app/app.config.ts`: `variant="nav"` (transparent, inverts to primary/paper on hover and focus) and `variant="cta"` (solid primary, inverts to paper). Don't define `solid`: it's Nuxt UI's default variant, so it would style every button. Sizing and spacing go in `class`. Icon-only or image-only buttons need an `aria-label`. A template ref on a `UButton` is a component instance, so use `.$el` to focus it.
+
+Highlights: `<MarkerHighlight>` (`app/components/MarkerHighlight.vue`) draws an accent brush stroke behind a short phrase. Keep punctuation outside it, and give the parent heading `isolate` so the stroke paints behind the heading's text. It doesn't wrap, so use it only for a few words.
 
 Type scale: Tailwind's default font sizes are replaced (`--text-*: initial`) by the Untitled UI scale: `text-xs`/`sm`/`md`/`lg`/`xl` for body text and `text-display-xs` through `text-display-2xl` for headings. `text-base` and `text-2xl`–`text-9xl` don't exist; use `text-md` and the `text-display-*` sizes.
 
-Page layout: `.grid-layout` in `main.css` is a breakout grid. Its children sit in the centered content column by default; add `.breakout` for a slightly wider column or `.full-width` to span edge to edge. Use it for page sections instead of `max-w-*` containers. From 1280px up, a `::before` on `.grid-layout` draws vertical lines (default border color) on the breakout edges, drawn above the content and ignoring clicks.
+Page layout: `.grid-layout` in `main.css` is a breakout grid. Its children sit in the centered content column by default; add `.breakout` for a slightly wider column or `.full-width` to span edge to edge. Use it for page sections instead of `max-w-*` containers. For a bordered section (like `FeaturedDrop`), use `breakout grid grid-cols-subgrid border-y`, so the borders stop at the vertical breakout lines, and put the content in a `col-[content-container]` child; the subgrid inherits the page's named lines. From 1280px up, a `::before` on `.grid-layout` draws vertical lines (default border color) on the breakout edges, drawn above the content and ignoring clicks.
 
 ## Commands
 
@@ -38,7 +42,8 @@ There is no lint, typecheck or test setup yet. Typecheck without installing anyt
 - Nuxt 4 layout: app source lives under `app/` (srcDir), so `components/`, `pages/`, `layouts/`, `composables/` and `assets/` belong in `app/`, not the repo root. Static files that are served as-is go in `public/`.
 - Components, composables and Vue APIs are auto-imported; don't add manual imports for them.
 - `tsconfig.json` only references the generated `.nuxt/tsconfig.*.json` files. If types are missing, run `pnpm nuxt prepare` (or `pnpm install`) to regenerate `.nuxt/`.
-- `app/app.vue` is the root. Adding `app/pages/` turns on file-based routing, and then `app.vue` must render `<NuxtPage />`.
+- `app/app.vue` is the root; file-based routing is on (`app/pages/`), so keep page content out of `app.vue`.
+- Every page has its own folder: `app/pages/<route>/index.vue` plus `app/pages/<route>/components/` for components only that page uses. The homepage is the route group `app/pages/(home)/`, which keeps the URL `/`. `pages.pattern` in `nuxt.config.ts` stops `components/` folders from becoming routes. Don't use `ignore`/`.nuxtignore` for this, because it breaks HMR. Colocated components are not auto-imported, so import them explicitly in the page. Components used by more than one page (`SiteHeader`, `MarkerHighlight`) stay in `app/components/`.
 
 ## Skills
 
