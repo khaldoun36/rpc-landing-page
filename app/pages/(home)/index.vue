@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import FeaturedDrop from "./components/FeaturedDrop.vue";
+import OurStory from "./components/OurStory.vue";
 </script>
 
 <template>
@@ -20,5 +21,6 @@ import FeaturedDrop from "./components/FeaturedDrop.vue";
     </section>
 
     <FeaturedDrop />
+    <OurStory />
   </main>
 </template>

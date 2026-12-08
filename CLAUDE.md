@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Landing page for Roasted Positivity Club, built on Nuxt 4 (Vue 3) with Tailwind CSS v4 and Nuxt UI in unstyled mode. `app/app.vue` wraps everything in `<UApp>` and renders the sticky `SiteHeader` above `<NuxtPage />`. Each page in `app/pages/` owns its `<main class="grid-layout">`. Only the homepage exists so far, so the nav's other links 404.
+Landing page for Roasted Positivity Club, built on Nuxt 4 (Vue 3) with Tailwind CSS v4 and Nuxt UI in unstyled mode. `app/app.vue` wraps everything in `<UApp>` and renders the sticky `SiteHeader` above `<NuxtPage />`. Each page in `app/pages/` owns its `<main class="grid-layout">`. Only the homepage exists so far: "How It Started" links to its `#our-story` section, and "Your Stories" still 404s.
 
 `@nuxt/ui` is the only module in `nuxt.config.ts`. It registers the Tailwind Vite plugin, `@nuxt/fonts` and `@nuxt/icon` itself, so don't add those again. `ui.theme.unstyled` strips Nuxt UI's component classes (style components via `class`/`ui` props) and `ui.colorMode` is off. `app/assets/css/main.css` imports `tailwindcss` then `@nuxt/ui`. Nuxt UI's own `body` text colour and antialiasing are undone in our `body` rule, and its `--color-primary` default is overridden by ours. There is no `tailwind.config.js`: v4 theme changes go in that CSS file under `@theme`.
 

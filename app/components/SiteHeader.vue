@@ -3,7 +3,7 @@ import { useBodyScrollLock } from "reka-ui";
 
 const links = [
   { label: "Home", to: "/" },
-  { label: "How It Started", to: "/our-story" },
+  { label: "How It Started", to: "/#our-story" },
   { label: "Your Stories", to: "/stories" },
 ];
 

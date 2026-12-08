@@ -21,7 +21,7 @@ const roast = { level: 5, steps: 7, label: "Medium-Dark Roast" };
        the subgrid inherits the page's named lines so the content still sits in the content column. -->
   <section
     aria-labelledby="drop-001-title"
-    class="breakout mb-16 grid grid-cols-subgrid border-y text-primary md:mb-24 lg:mb-32"
+    class="breakout grid grid-cols-subgrid border-y text-primary"
   >
     <!-- Editorial split: box photo (2fr) | product card (1fr) from lg; stacked below.
          Padding lives in the columns so the card's border-l meets the section's top and bottom borders. -->
