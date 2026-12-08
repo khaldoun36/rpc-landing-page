@@ -1,6 +1,16 @@
 <script setup lang="ts">
+// Hover / press / focus-within highlight per story, cycling the accent tokens in order (001 → 002 → 003 → 001 …).
+// Whole static strings, never built from parts, so Tailwind generates every class. Text colour per accent for contrast:
+// Espresso on Tangerine 4.4:1 and Butter 9.3:1; Vanilla on Terracotta 4.9:1 (h3 gets its colour from the base layer, so it's set too).
+const accentClasses = [
+  "hover:bg-accent-001 active:bg-accent-001 focus-within:bg-accent-001",
+  "hover:bg-accent-002 active:bg-accent-002 focus-within:bg-accent-002",
+  "hover:bg-accent-003 active:bg-accent-003 focus-within:bg-accent-003 hover:text-paper active:text-paper focus-within:text-paper hover:[&_h3]:text-paper active:[&_h3]:text-paper focus-within:[&_h3]:text-paper",
+];
+
 // shortcut: placeholder stories until real community stories (and story pages) exist.
 const stories = Array.from({ length: 6 }, (_, i) => ({
+  class: accentClasses[i % accentClasses.length],
   tag: "Community",
   date: `2026-${String(12 - i).padStart(2, "0")}-01`,
   title: `Community story ${String(i + 1).padStart(2, "0")}`,
@@ -106,7 +116,7 @@ watch(
       :ui="{
         viewport: 'overflow-hidden',
         container: 'flex',
-        item: 'min-w-0 shrink-0 grow-0 basis-[85%] border-r px-4 md:basis-[45%] md:px-6 lg:basis-[35%] xl:basis-[28%] xl:px-8',
+        item: 'min-w-0 shrink-0 grow-0 basis-[85%] border-r px-4 transition-colors md:basis-[45%] [&_h3]:transition-colors md:px-6 lg:basis-[35%] xl:basis-[28%] xl:px-8',
       }"
     >
       <article class="flex h-full flex-col gap-3 py-8">
