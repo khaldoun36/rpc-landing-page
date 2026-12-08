@@ -130,13 +130,13 @@ watch(
           v-if="item.image"
           :src="item.image"
           :alt="`${item.title} photo`"
-          class="mb-3 aspect-[88/107] w-full border object-cover"
+          class="mb-3 aspect-88/107 w-full border object-cover"
         />
         <div
           v-else
           role="img"
           :aria-label="`${item.title} photo`"
-          class="mb-3 grid aspect-[88/107] place-items-center border bg-primary/5"
+          class="mb-3 grid aspect-88/107 place-items-center border bg-primary/5"
         >
           <span aria-hidden="true" class="text-sm uppercase">
             Story Photo Placeholder

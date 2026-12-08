@@ -3,5 +3,6 @@
     <NuxtRouteAnnouncer />
     <SiteHeader />
     <NuxtPage />
+    <SiteFooter />
   </UApp>
 </template>

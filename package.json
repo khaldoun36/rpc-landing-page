@@ -25,6 +25,7 @@
   },
   "packageManager": "pnpm@12.3.4",
   "devDependencies": {
+    "@iconify-json/fa7-brands": "^1.2.4",
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1"
   }

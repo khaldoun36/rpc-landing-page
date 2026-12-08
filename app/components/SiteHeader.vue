@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { useBodyScrollLock } from "reka-ui";
 
-const links = [
-  { label: "Home", to: "/" },
-  { label: "How It Started", to: "/#our-story" },
-  { label: "Your Stories", to: "/#your-stories" },
-];
+const links = navLinks;
 
 const cart = useCartStore();
 const {
