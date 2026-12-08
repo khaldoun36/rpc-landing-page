@@ -14,6 +14,7 @@ const {
   isOpen: cartOpen,
   isEmpty,
   subtotal,
+  freeShippingThreshold,
   amountToFreeShipping,
   hasFreeShipping,
   freeShippingProgress,
@@ -73,8 +74,9 @@ if (import.meta.client) {
         </ul>
       </nav>
 
-      <!-- Desktop: negative margin = the button's padding, so the cart text ends on the content edge like the page content. -->
-      <div class="ml-auto lg:-mr-6 lg:border-l lg:py-2">
+      <!-- Full-bleed cell: stretches to the row height and, from lg, runs through the breakout track
+           (-mr = --breakout) so its right edge is the page's right grid line. The button fills it. -->
+      <div class="ml-auto self-stretch lg:-mr-(--breakout) lg:border-l">
         <!-- Modal (unlike the menu): Reka adds the backdrop, Escape, focus trap and the shared scroll lock.
              It sets body pointer-events to none, so the overlay needs pointer-events-auto or clicks fall through to the header. -->
         <UDrawer
@@ -100,7 +102,7 @@ if (import.meta.client) {
           <UButton
             variant="nav"
             :aria-label="`Cart, ${cartItems}`"
-            class="px-2 py-2 text-md whitespace-nowrap lg:px-6 lg:py-3 lg:text-lg"
+            class="flex size-full items-center justify-center px-2 text-md whitespace-nowrap tabular-nums lg:px-6 lg:text-lg"
           >
             Cart | {{ cartCount }}
           </UButton>
@@ -122,7 +124,7 @@ if (import.meta.client) {
                 <template v-if="isEmpty">
                   Free shipping on orders of
                   <span class="tabular-nums">{{
-                    formatPrice(cart.freeShippingThreshold)
+                    formatPrice(freeShippingThreshold)
                   }}</span>+
                 </template>
                 <template v-else-if="hasFreeShipping">

@@ -27,6 +27,8 @@ export const useCartStore = defineStore("cart", () => {
   );
   const isEmpty = computed(() => items.value.length === 0);
 
+  // A getter (not a plain returned value) so dev hot updates swap it in like the others.
+  const freeShippingThreshold = computed(() => FREE_SHIPPING_THRESHOLD);
   const amountToFreeShipping = computed(() =>
     Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal.value),
   );
@@ -63,7 +65,7 @@ export const useCartStore = defineStore("cart", () => {
     itemCount,
     subtotal,
     isEmpty,
-    freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
+    freeShippingThreshold,
     amountToFreeShipping,
     hasFreeShipping,
     freeShippingProgress,
@@ -73,3 +75,8 @@ export const useCartStore = defineStore("cart", () => {
     clearCart,
   };
 });
+
+// Hot-swap the store in dev; without this an open tab keeps the old instance and new fields read as undefined.
+if (import.meta.hot) {
+  import.meta.hot.accept(acceptHMRUpdate(useCartStore, import.meta.hot));
+}
