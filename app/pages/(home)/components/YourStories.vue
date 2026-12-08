@@ -41,12 +41,13 @@ watch(
 </script>
 
 <template>
-  <!-- Same breakout + subgrid pattern as the sections above; the carousel spans the whole breakout track
+  <!-- Last section: no bottom margin or border; the footer's colour change closes it.
+       Same breakout + subgrid pattern as the sections above; the carousel spans the whole breakout track
        so slides run to the vertical grid lines and the next one peeks in. -->
   <section
     id="your-stories"
     aria-labelledby="your-stories-title"
-    class="breakout mb-16 grid scroll-mt-16 grid-cols-subgrid border-b text-primary md:mb-24 lg:mb-32 lg:scroll-mt-17"
+    class="breakout grid scroll-mt-16 grid-cols-subgrid text-primary lg:scroll-mt-17"
   >
     <header
       class="col-[content-container] flex items-end justify-between gap-x-6 gap-y-16 pb-8 max-md:flex-wrap lg:pb-12"
