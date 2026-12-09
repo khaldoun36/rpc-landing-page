@@ -13,8 +13,11 @@ export type CartProduct = Omit<CartItem, "quantity">;
 
 /** Free shipping from AED 150, in fils like every other price. */
 const FREE_SHIPPING_THRESHOLD = 15000;
+/** Flat shipping below the threshold: AED 15. */
+const SHIPPING_FEE = 1500;
 
-// Starts empty on server and client alike (no localStorage read here), so hydration always matches.
+// Starts empty on server and client alike, so hydration always matches; app/plugins/cart-storage.client.ts
+// restores saved items from localStorage after mount and keeps them saved.
 export const useCartStore = defineStore("cart", () => {
   const items = ref<CartItem[]>([]);
   const isOpen = ref(false);
@@ -38,6 +41,11 @@ export const useCartStore = defineStore("cart", () => {
   const freeShippingProgress = computed(() =>
     Math.min(100, (subtotal.value / FREE_SHIPPING_THRESHOLD) * 100),
   );
+  // No fee on an empty cart (nothing to ship) or once free shipping is reached.
+  const shippingFee = computed(() =>
+    isEmpty.value || hasFreeShipping.value ? 0 : SHIPPING_FEE,
+  );
+  const total = computed(() => subtotal.value + shippingFee.value);
 
   function addItem(product: CartProduct, quantity = 1) {
     const existing = items.value.find((item) => item.id === product.id);
@@ -69,6 +77,8 @@ export const useCartStore = defineStore("cart", () => {
     amountToFreeShipping,
     hasFreeShipping,
     freeShippingProgress,
+    shippingFee,
+    total,
     addItem,
     updateQuantity,
     removeItem,

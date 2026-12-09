@@ -14,6 +14,8 @@ const {
   amountToFreeShipping,
   hasFreeShipping,
   freeShippingProgress,
+  shippingFee,
+  total,
 } = storeToRefs(cart);
 const cartItems = computed(
   () => `${cartCount.value} ${cartCount.value === 1 ? "item" : "items"}`,
@@ -91,8 +93,7 @@ if (import.meta.client) {
             title: 'text-display-xs',
             description: 'sr-only',
             body: 'flex flex-1 flex-col overflow-y-auto px-4 sm:px-6',
-            footer:
-              'flex shrink-0 items-baseline justify-between border-t px-4 py-6 text-lg sm:px-6',
+            footer: 'shrink-0 border-t px-4 py-6 sm:px-6',
           }"
         >
           <UButton
@@ -215,8 +216,24 @@ if (import.meta.client) {
           </template>
 
           <template v-if="!isEmpty" #footer>
-            <span>Subtotal</span>
-            <span class="tabular-nums">{{ formatPrice(subtotal) }}</span>
+            <dl class="flex flex-col gap-2 text-md">
+              <div class="flex items-baseline justify-between">
+                <dt>Subtotal</dt>
+                <dd class="tabular-nums">{{ formatPrice(subtotal) }}</dd>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <dt>Shipping</dt>
+                <dd class="tabular-nums">
+                  {{ shippingFee === 0 ? "Free" : formatPrice(shippingFee) }}
+                </dd>
+              </div>
+              <div
+                class="mt-2 flex items-baseline justify-between border-t pt-4 text-lg font-medium"
+              >
+                <dt>Total</dt>
+                <dd class="tabular-nums">{{ formatPrice(total) }}</dd>
+              </div>
+            </dl>
           </template>
         </UDrawer>
       </div>
