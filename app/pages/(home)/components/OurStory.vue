@@ -32,26 +32,26 @@
 
           <p>
             Khaldoon began sharing bags of beans from his favourite UAE roasters
-            with friends and family. The reaction was almost always the same.
-            Where can I get this? Can you get me another bag? He'd send them the
-            roaster's address, only to hear from them a week later asking him to
-            just buy it for them instead.
+            with friends and family. The reaction was almost always the same:
+            “Where can I get this?” “Can you get me another bag?” He'd send them
+            the roaster's address. A week later, they'd be back, asking him to
+            just buy it for them.
           </p>
           <p class="font-heading text-xl font-medium">Fair enough.</p>
           <p>
             Buying good coffee shouldn't feel like homework. Walk into a
             roastery and you'll find shelves of beans, tasting notes, and words
-            like washed, anaerobic and stone fruit. All wonderful things, but a
-            lot to take in when all you want is a really good cup of coffee. We
-            figured we'd do the choosing for you.
+            like “washed,” “anaerobic,” and “stone fruit.” Wonderful things, but
+            a lot to take in when all you want is a really good cup of coffee.
+            So we figured we'd do the choosing for you.
           </p>
           <p>
-            The name came from Anthony, and it makes sense if you've ever spent
-            time around us at the gym. We roast each other constantly, laugh at
-            questionable jokes, and somehow always walk out in a better mood.
-            That's the positivity we mean. Not pretending every day is great,
-            but having good people around who make even the difficult ones a
-            little lighter.
+            The name came from Anthony, our co-founder, and it makes sense if
+            you've ever spent time around us at the gym. We roast each other
+            constantly, laugh at questionable jokes, and somehow always walk out
+            in a better mood. That's the positivity we mean. Not pretending
+            every day is great, but having good people around who make even the
+            difficult ones a little lighter.
           </p>
           <p>
             We started in the UAE for a reason. Around here, coffee has always

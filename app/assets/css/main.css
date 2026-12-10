@@ -2,6 +2,10 @@
 @import "@nuxt/ui";
 
 @theme {
+  /* Stronger curves than Tailwind's defaults; every ease-out / ease-in-out class uses these. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
   --font-sans: "Google Sans Flex", ui-sans-serif, system-ui, sans-serif;
   --font-heading: "Parkinsans", ui-sans-serif, system-ui, sans-serif;
 
@@ -84,6 +88,17 @@
   }
 }
 
+/* For anything that swaps background and text colour (e.g. paper/primary on hover). Fading both at once passes
+   through a moment where they match and the label vanishes. So the background fades linearly (its midpoint lands
+   exactly at 75ms), the text switches in one step at that midpoint (contrast never drops below ~3:1), and
+   scale/opacity (press feedback, disabled arrows) ease out. */
+@utility transition-invert {
+  transition-property: background-color, color, scale, opacity;
+  transition-duration: 150ms, 0s, 150ms, 150ms;
+  transition-delay: 0s, 75ms, 0s, 0s;
+  transition-timing-function: linear, linear, var(--ease-out), var(--ease-out);
+}
+
 @layer components {
   .grid-layout {
     /* Mobile */
@@ -92,6 +107,8 @@
     --content: 1fr;
 
     display: grid;
+    /* When <main> is stretched to fill a short page, keep its rows at content height rather than stretching them. */
+    align-content: start;
     grid-template-columns:
       [full-width-start] var(--outer)
       [breakout-start] var(--breakout)
@@ -111,7 +128,8 @@
     @media (width >= 80rem) {
       --outer: 1fr;
       --breakout: 2rem;
-      --content: 76rem;
+      /* Shrinkable: at exactly 80rem a classic scrollbar leaves <1280px, and a fixed 76rem overflowed sideways. */
+      --content: minmax(0, 76rem);
       position: relative;
 
       /* Lines on the breakout edges: an abspos grid child uses its grid area as containing block, so it spans full height without taking a cell. */

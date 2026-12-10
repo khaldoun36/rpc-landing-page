@@ -141,9 +141,11 @@ if (import.meta.client) {
                 class="mt-3 h-1 bg-primary/15"
               >
                 <div
-                  class="h-full transition-[width,background-color] duration-500 ease-out"
+                  class="h-full w-full origin-left transition-[transform,background-color] duration-300 ease-out motion-reduce:transition-colors"
                   :class="hasFreeShipping ? 'bg-accent-001' : 'bg-primary'"
-                  :style="{ width: `${freeShippingProgress}%` }"
+                  :style="{
+                    transform: `scaleX(${freeShippingProgress / 100})`,
+                  }"
                 />
               </div>
             </div>
@@ -179,7 +181,7 @@ if (import.meta.client) {
                     <UButton
                       variant="nav"
                       :aria-label="`Decrease quantity of ${item.name}`"
-                      class="px-3 py-1 text-lg"
+                      class="px-3 py-1 text-lg transition-invert active:scale-[0.97]"
                       @click="cart.updateQuantity(item.id, item.quantity - 1)"
                     >
                       −
@@ -193,7 +195,7 @@ if (import.meta.client) {
                     <UButton
                       variant="nav"
                       :aria-label="`Increase quantity of ${item.name}`"
-                      class="px-3 py-1 text-lg"
+                      class="px-3 py-1 text-lg transition-invert active:scale-[0.97]"
                       @click="cart.updateQuantity(item.id, item.quantity + 1)"
                     >
                       +
@@ -205,7 +207,7 @@ if (import.meta.client) {
                   <UButton
                     variant="nav"
                     :aria-label="`Remove ${item.name} from cart`"
-                    class="-mr-2 px-2 py-1 text-md"
+                    class="-mr-2 px-2 py-1 text-md transition-invert active:scale-[0.97]"
                     @click="cart.removeItem(item.id)"
                   >
                     Remove
@@ -259,11 +261,11 @@ if (import.meta.client) {
           class="relative -mr-2 grid size-10 shrink-0 place-items-center lg:hidden"
         >
           <span
-            class="absolute h-[1.5px] w-6 bg-current transition-transform duration-300"
+            class="absolute h-[1.5px] w-6 bg-current transition-transform duration-200 ease-in-out motion-reduce:transition-none"
             :class="menuOpen ? 'rotate-45' : '-translate-y-1'"
           />
           <span
-            class="absolute h-[1.5px] w-6 bg-current transition-transform duration-300"
+            class="absolute h-[1.5px] w-6 bg-current transition-transform duration-200 ease-in-out motion-reduce:transition-none"
             :class="menuOpen ? '-rotate-45' : 'translate-y-1'"
           />
         </UButton>

@@ -77,7 +77,7 @@ watch(
           variant="nav"
           aria-label="Previous stories"
           :disabled="!canPrev"
-          class="grid size-10 place-items-center border disabled:pointer-events-none disabled:opacity-30"
+          class="grid size-10 place-items-center border transition-invert active:scale-[0.97] disabled:pointer-events-none disabled:opacity-30"
           @click="carousel?.emblaApi?.scrollPrev()"
         >
           <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
@@ -93,7 +93,7 @@ watch(
           variant="nav"
           aria-label="Next stories"
           :disabled="!canNext"
-          class="-ml-px grid size-10 place-items-center border disabled:pointer-events-none disabled:opacity-30"
+          class="-ml-px grid size-10 place-items-center border transition-invert active:scale-[0.97] disabled:pointer-events-none disabled:opacity-30"
           @click="carousel?.emblaApi?.scrollNext()"
         >
           <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
@@ -118,7 +118,7 @@ watch(
       :ui="{
         viewport: 'overflow-hidden',
         container: 'flex',
-        item: 'min-w-0 shrink-0 grow-0 basis-[85%] border-r transition-colors md:basis-[45%] lg:basis-[35%] xl:basis-[28%] [&_h3]:transition-colors',
+        item: 'min-w-0 shrink-0 grow-0 basis-[85%] border-r transition-invert focus-within:transition-none md:basis-[45%] lg:basis-[35%] xl:basis-[28%] [&_h3]:transition-invert',
       }"
     >
       <!-- relative: the "Read more" link's overlay span stretches over the whole card, so anywhere is clickable.
