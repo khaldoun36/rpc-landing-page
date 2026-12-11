@@ -7,18 +7,21 @@ const {
   heading = "h3",
 } = defineProps<{
   story: StoriesCollectionItem;
-  /** Position in the list; picks the hover accent, cycling 001 → 002 → 003 → 001 … */
+  /** Position in the list; picks the hover accent, cycling 001 → 002 → 003 → 004 → 005 → 001 … */
   accent?: number;
   /** Title element, so the card fits the page's heading outline (h2 under the /stories h1, h3 under a section h2). */
   heading?: "h2" | "h3";
 }>();
 
 // Hover / press / focus-within highlight. Whole static strings, never built from parts, so Tailwind generates every class.
-// Text colour per accent for contrast: Espresso on Tangerine 4.4:1 and Butter 9.3:1; Vanilla on Terracotta 4.9:1.
+// Text colour per accent for contrast: Espresso on Tangerine 4.4:1 and Butter 9.3:1; Vanilla on Terracotta 4.9:1,
+// on Olive (004) 4.15:1 (the best of the tokens, under 4.5:1 for small text) and on Teal (005) 4.6:1.
 const accentClasses = [
   "hover:bg-accent-001 active:bg-accent-001 focus-within:bg-accent-001",
   "hover:bg-accent-002 active:bg-accent-002 focus-within:bg-accent-002",
   "hover:bg-accent-003 active:bg-accent-003 focus-within:bg-accent-003 hover:text-paper active:text-paper focus-within:text-paper",
+  "hover:bg-accent-004 active:bg-accent-004 focus-within:bg-accent-004 hover:text-paper active:text-paper focus-within:text-paper",
+  "hover:bg-accent-005 active:bg-accent-005 focus-within:bg-accent-005 hover:text-paper active:text-paper focus-within:text-paper",
 ];
 </script>
 
