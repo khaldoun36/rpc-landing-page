@@ -23,6 +23,5 @@ logs
 .env.*
 !.env.example
 
-# Cloudflare: local wrangler dev vars and wrangler state/generated deploy redirect
-.dev.vars
+# Wrangler's local state
 .wrangler

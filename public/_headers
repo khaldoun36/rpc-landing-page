@@ -1,0 +1,8 @@
+# Hashed build files (JS, CSS, fonts) never change, so browsers may keep them for a year without re-checking.
+/_nuxt/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Except the pointer to the current build, which must stay fresh so open tabs notice a new deploy.
+/_nuxt/builds/latest.json
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate

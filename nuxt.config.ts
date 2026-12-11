@@ -12,17 +12,29 @@ export default defineNuxtConfig({
     },
   },
   runtimeConfig: {
-    // Filled from NUXT_PUBLIC_SHOPIFY_STORE_DOMAIN, _STOREFRONT_TOKEN and _API_VERSION
-    // (.env for nuxt dev, .dev.vars for wrangler dev, Worker variables in production).
+    // Filled from NUXT_PUBLIC_SHOPIFY_STORE_DOMAIN, _STOREFRONT_TOKEN and _API_VERSION (.env locally, build
+    // variables on CI) and written into the pages at build time.
     // Public on purpose: the Storefront API is called from the browser with the public token.
     public: {
       shopify: { storeDomain: "", storefrontToken: "", apiVersion: "" },
     },
   },
-  nitro: {
-    // Cloudflare Workers. The build writes .output/server/wrangler.json from wrangler.jsonc, so wrangler uses that.
-    preset: "cloudflare_module",
-    cloudflare: { deployConfig: true, nodeCompat: true },
+  // Static site: every page is prerendered and served as files (Cloudflare Workers static assets, see wrangler.jsonc).
+  // Pinned so a build on Cloudflare's CI, where Nitro would pick its Workers preset, gives the same output.
+  nitro: { preset: "static" },
+  hooks: {
+    // A build without the Shopify values would still succeed and ship a shop that can't load its product.
+    // This hook skips `nuxt prepare` (which runs on install); dev is let through.
+    "nitro:build:before"(nitro) {
+      if (nitro.options.dev) return;
+      const missing = ["STORE_DOMAIN", "STOREFRONT_TOKEN", "API_VERSION"]
+        .map((key) => `NUXT_PUBLIC_SHOPIFY_${key}`)
+        .filter((name) => !process.env[name]);
+      if (missing.length)
+        throw new Error(
+          `Missing ${missing.join(", ")}: set them in .env or the build environment.`,
+        );
+    },
   },
   pages: {
     // Pages live in their own folders with page-only components beside them; those must not become routes.
@@ -34,8 +46,8 @@ export default defineNuxtConfig({
     theme: { unstyled: true },
   },
   icon: {
-    // Bundle the icons used in app/ (the footer's fa7-brands ones). On Workers, Nuxt Icon otherwise fetches them
-    // from a CDN while rendering, which timed out (1.5s per request) under wrangler dev.
+    // Bundle the icons used in app/ (the footer's fa7-brands ones, 1.5 KB). A static site has no icon endpoint,
+    // so pages rendered in the browser (the 404 page) would otherwise fetch them from Iconify's CDN.
     clientBundle: { scan: true },
   },
   content: {
