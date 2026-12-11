@@ -102,8 +102,9 @@ function addToCart() {
 <template>
   <!-- Spans the breakout track so border-y stops at the container edges (meeting the vertical breakout lines from xl);
        the subgrid inherits the page's named lines so the content still sits in the content column. -->
+  <!-- aria-label, not aria-labelledby: the title only exists once the product has loaded. -->
   <section
-    aria-labelledby="drop-001-title"
+    aria-label="Featured drop"
     class="breakout grid grid-cols-subgrid border-y text-primary"
   >
     <!-- Editorial split: box photo (2fr) | product card (1fr) from lg; stacked below.
@@ -177,7 +178,7 @@ function addToCart() {
         <template v-else>
           <header class="flex items-start justify-between gap-4 border-t pt-6">
             <div>
-              <h2 id="drop-001-title" class="text-display-xs font-medium">
+              <h2 class="text-display-xs font-medium">
                 {{ product.title }}
               </h2>
               <p class="text-xs tracking-wider uppercase">
