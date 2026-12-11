@@ -7,6 +7,7 @@
     "dev": "nuxt dev",
     "preview": "nuxt build && wrangler dev",
     "deploy": "nuxt build && wrangler deploy",
+    "test": "node --test",
     "postinstall": "nuxt prepare",
     "format": "prettier --write ."
   },
