@@ -5,6 +5,12 @@ export default defineNuxtConfig({
   // Nuxt UI also registers @nuxt/fonts, @nuxt/icon and the Tailwind Vite plugin.
   modules: ["@nuxt/ui", "@pinia/nuxt", "@nuxt/content"],
   css: ["~/assets/css/main.css"],
+  app: {
+    // SVG only (public/favicon.ico was removed). Without this link browsers ask for /favicon.ico and get a 404.
+    head: {
+      link: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
+    },
+  },
   runtimeConfig: {
     // Filled from NUXT_PUBLIC_SHOPIFY_STORE_DOMAIN, _STOREFRONT_TOKEN and _API_VERSION (.env in dev and build).
     // Public on purpose: the Storefront API is called from the browser with the public token.
