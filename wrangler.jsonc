@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rpc-storefront",
+  // Nuxt's build (nitro preset cloudflare_module) also sets main and assets in its generated .output/server/wrangler.json.
+  "main": "./.output/server/index.mjs",
+  "assets": {
+    "directory": "./.output/public",
+  },
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": ["nodejs_compat"],
+  // Cloudflare creates the DNS records and certificates on deploy. Fails if either hostname already has a DNS record.
+  "routes": [
+    {
+      "pattern": "roastedpositivityclub.com",
+      "custom_domain": true,
+    },
+    {
+      "pattern": "www.roastedpositivityclub.com",
+      "custom_domain": true,
+    },
+  ],
+  // Nuxt Content reads stories from D1 on Cloudflare. The first `wrangler deploy` created this database and wrote its ID here.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_id": "aae51945-f094-4747-af03-e773889d377d",
+    },
+  ],
+  // NUXT_PUBLIC_SHOPIFY_* are Worker secrets (`wrangler secret bulk .dev.vars`), which deploys never touch.
+  // This keeps any plain variables added in the dashboard too; otherwise every deploy deletes them.
+  "keep_vars": true,
+}

@@ -12,11 +12,17 @@ export default defineNuxtConfig({
     },
   },
   runtimeConfig: {
-    // Filled from NUXT_PUBLIC_SHOPIFY_STORE_DOMAIN, _STOREFRONT_TOKEN and _API_VERSION (.env in dev and build).
+    // Filled from NUXT_PUBLIC_SHOPIFY_STORE_DOMAIN, _STOREFRONT_TOKEN and _API_VERSION
+    // (.env for nuxt dev, .dev.vars for wrangler dev, Worker variables in production).
     // Public on purpose: the Storefront API is called from the browser with the public token.
     public: {
       shopify: { storeDomain: "", storefrontToken: "", apiVersion: "" },
     },
+  },
+  nitro: {
+    // Cloudflare Workers. The build writes .output/server/wrangler.json from wrangler.jsonc, so wrangler uses that.
+    preset: "cloudflare_module",
+    cloudflare: { deployConfig: true, nodeCompat: true },
   },
   pages: {
     // Pages live in their own folders with page-only components beside them; those must not become routes.
@@ -26,6 +32,11 @@ export default defineNuxtConfig({
     // No dark theme exists, so skip @nuxtjs/color-mode and its injected script.
     colorMode: false,
     theme: { unstyled: true },
+  },
+  icon: {
+    // Bundle the icons used in app/ (the footer's fa7-brands ones). On Workers, Nuxt Icon otherwise fetches them
+    // from a CDN while rendering, which timed out (1.5s per request) under wrangler dev.
+    clientBundle: { scan: true },
   },
   content: {
     // Node 22.5+ ships node:sqlite, so no native better-sqlite3 build is needed.

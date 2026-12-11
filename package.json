@@ -6,7 +6,8 @@
     "build": "nuxt build",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
-    "preview": "nuxt preview",
+    "preview": "nuxt build && wrangler dev",
+    "deploy": "nuxt build && wrangler deploy",
     "postinstall": "nuxt prepare",
     "format": "prettier --write ."
   },
@@ -27,6 +28,7 @@
   "devDependencies": {
     "@iconify-json/fa7-brands": "^1.2.4",
     "prettier": "^3.10.1",
-    "prettier-plugin-tailwindcss": "^0.8.1"
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "wrangler": "^4.173.1"
   }
 }
