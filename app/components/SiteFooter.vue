@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// Spotify playlist shown in the footer. Swap in your own PUBLIC playlist: the ID is the part after
-// /playlist/ in its share link (open.spotify.com/playlist/<ID>?si=…).
-// shortcut: placeholder is Spotify's public "Today's Top Hits"; replace before launch.
-const SPOTIFY_PLAYLIST_ID = "37i9dQZF1DXcBWIGoYBM5M";
+// Spotify playlist shown in the footer (must be public). The ID is the part after /playlist/ in its share
+// link (open.spotify.com/playlist/<ID>?si=…); the query string is share tracking and isn't needed.
+const SPOTIFY_PLAYLIST_ID = "194CJ3JQmoIAcEWV4ZQm2m";
 
 // Legal name exactly as on the Meydan Free Zone business license (licence 2655172.01).
 const LEGAL_NAME = "Roasted Positivity club L.L.C-FZ";
