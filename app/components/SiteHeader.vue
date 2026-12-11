@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { useBodyScrollLock } from "reka-ui";
 
-const links = navLinks;
-
 const cart = useCartStore();
 const {
   items,
@@ -77,7 +75,7 @@ if (import.meta.client) {
 
       <nav aria-label="Main" class="hidden lg:block lg:border-l lg:py-2">
         <ul class="flex">
-          <li v-for="link in links" :key="link.to">
+          <li v-for="link in navLinks" :key="link.to">
             <UButton
               :to="link.to"
               variant="nav"
@@ -333,7 +331,7 @@ if (import.meta.client) {
         <template #content>
           <nav aria-label="Main" class="py-4">
             <ul>
-              <li v-for="link in links" :key="link.to">
+              <li v-for="link in navLinks" :key="link.to">
                 <UButton
                   :to="link.to"
                   variant="nav"

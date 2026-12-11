@@ -16,8 +16,7 @@ const isCartItem = (v: unknown): v is CartItem => {
     Number.isInteger(i.price) &&
     i.price >= 0 &&
     Number.isInteger(i.quantity) &&
-    i.quantity >= 1 &&
-    (i.image === undefined || typeof i.image === "string")
+    i.quantity >= 1
   );
 };
 

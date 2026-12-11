@@ -7,7 +7,6 @@ export interface CartItem {
   /** Unit price in fils (1/100 AED), kept as an integer so totals never pick up float errors. */
   price: number;
   quantity: number;
-  image?: string;
 }
 
 export type CartProduct = Omit<CartItem, "quantity">;
@@ -300,11 +299,6 @@ export const useCartStore = defineStore("cart", () => {
     sync();
   }
 
-  function clearCart() {
-    items.value = [];
-    sync();
-  }
-
   return {
     items,
     isOpen,
@@ -325,7 +319,6 @@ export const useCartStore = defineStore("cart", () => {
     addItem,
     updateQuantity,
     removeItem,
-    clearCart,
     refresh,
     checkout,
   };

@@ -20,7 +20,6 @@ interface ProductResponse {
         id: string;
         price: { amount: string };
         availableForSale: boolean;
-        quantityAvailable: number | null;
         selectedOptions: { name: string; value: string }[];
       }[];
     };
@@ -43,7 +42,7 @@ const { data, status } = useLazyAsyncData(
           seo { title description }
           images(first: 2) { nodes { url(transform: { maxWidth: 1600 }) altText width height } }
           variants(first: 1) {
-            nodes { id price { amount } availableForSale quantityAvailable selectedOptions { name value } }
+            nodes { id price { amount } availableForSale selectedOptions { name value } }
           }
           metafields(identifiers: [
             { namespace: "custom", key: "tasting_notes" }
