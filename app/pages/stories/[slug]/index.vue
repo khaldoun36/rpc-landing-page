@@ -13,9 +13,6 @@ if (!story.value) {
 }
 
 useSeoMeta({ title: story.value.title, description: story.value.description });
-
-/** "2026-12-01" → "01.12.2026" (day first, as in the UAE). */
-const displayDate = (iso: string) => iso.split("-").reverse().join(".");
 </script>
 
 <template>
@@ -23,7 +20,7 @@ const displayDate = (iso: string) => iso.split("-").reverse().join(".");
   <main v-if="story" class="grid-layout text-primary">
     <article class="flex max-w-3xl flex-col gap-6 py-16 md:py-24">
       <UButton
-        to="/#your-stories"
+        to="/stories"
         variant="nav"
         class="-ml-2 self-start px-2 py-1 text-xs tracking-wider uppercase"
       >

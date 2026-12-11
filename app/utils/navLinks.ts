@@ -2,5 +2,5 @@
 export const navLinks = [
   { label: "Home", to: "/" },
   { label: "How It Started", to: "/#our-story" },
-  { label: "Your Stories", to: "/#your-stories" },
+  { label: "Your Stories", to: "/stories" },
 ];

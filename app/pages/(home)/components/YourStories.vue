@@ -1,17 +1,6 @@
 <script setup lang="ts">
-// Hover / press / focus-within highlight per story, cycling the accent tokens in order (001 → 002 → 003 → 001 …).
-// Whole static strings, never built from parts, so Tailwind generates every class. Text colour per accent for contrast:
-// Espresso on Tangerine 4.4:1 and Butter 9.3:1; Vanilla on Terracotta 4.9:1 (h3 gets its colour from the base layer, so it's set too).
-const accentClasses = [
-  "hover:bg-accent-001 active:bg-accent-001 focus-within:bg-accent-001",
-  "hover:bg-accent-002 active:bg-accent-002 focus-within:bg-accent-002",
-  "hover:bg-accent-003 active:bg-accent-003 focus-within:bg-accent-003 hover:text-paper active:text-paper focus-within:text-paper hover:[&_h3]:text-paper active:[&_h3]:text-paper focus-within:[&_h3]:text-paper",
-];
-
-// Stories live in content/stories/*.md (Nuxt Content), newest first.
-const { data: stories } = await useAsyncData("stories", () =>
-  queryCollection("stories").order("date", "DESC").all(),
-);
+// Stories live in content/stories/*.md (Nuxt Content), newest first; /stories uses the same list.
+const { data: stories } = await useStories();
 // Desktop (lg+) shows only the 5 newest; smaller screens get them all. The extra slides are removed, not hidden:
 // Embla measures display:none slides at 0 and then thinks the track fits, disabling the arrows. isDesktop is set
 // after mount, so server and first client render match; only the off-screen 6th+ slides drop out afterwards.
@@ -25,16 +14,8 @@ onMounted(() => {
   onBeforeUnmount(() => query.removeEventListener("change", sync));
 });
 const items = computed(() =>
-  (stories.value ?? [])
-    .map((story, i) => ({
-      ...story,
-      class: accentClasses[i % accentClasses.length],
-    }))
-    .slice(0, isDesktop.value ? DESKTOP_LIMIT : undefined),
+  (stories.value ?? []).slice(0, isDesktop.value ? DESKTOP_LIMIT : undefined),
 );
-
-/** "2026-12-01" → "01.12.2026" (day first, as in the UAE). */
-const displayDate = (iso: string) => iso.split("-").reverse().join(".");
 
 // The arrows live in the section header, so drive Embla through the API UCarousel exposes.
 const carousel = useTemplateRef("carousel");
@@ -125,54 +106,17 @@ watch(
     <!-- Unstyled mode: viewport, track and slide widths must be set here. Arrow keys work when the carousel has focus. -->
     <UCarousel
       ref="carousel"
-      v-slot="{ item }"
+      v-slot="{ item, index }"
       :items="items"
       align="start"
       class="col-[breakout] border-t"
       :ui="{
         viewport: 'overflow-hidden',
         container: 'flex',
-        item: 'min-w-0 shrink-0 grow-0 basis-[85%] border-r transition-invert focus-within:transition-none md:basis-[45%] lg:basis-[35%] xl:basis-[28%] [&_h3]:transition-invert',
+        item: 'min-w-0 shrink-0 grow-0 basis-[85%] border-r md:basis-[45%] lg:basis-[35%] xl:basis-[28%]',
       }"
     >
-      <!-- relative: the "Read more" link's overlay span stretches over the whole card, so anywhere is clickable.
-           Nothing between here and the link may be positioned. Padding lives here so the card fills its slide. -->
-      <article
-        class="relative flex h-full flex-col gap-3 px-4 py-8 md:px-6 xl:px-8"
-      >
-        <!-- Polaroid print proportions (88 × 107 mm). -->
-        <img
-          v-if="item.image"
-          :src="item.image"
-          :alt="`${item.title} photo`"
-          class="mb-3 aspect-88/107 w-full border object-cover"
-        />
-        <div
-          v-else
-          role="img"
-          :aria-label="`${item.title} photo`"
-          class="mb-3 grid aspect-88/107 place-items-center border bg-primary/5"
-        >
-          <span aria-hidden="true" class="text-sm uppercase">
-            Story Photo Placeholder
-          </span>
-        </div>
-        <p class="font-sans text-xs tracking-wider uppercase tabular-nums">
-          {{ item.tag }} |
-          <time :datetime="item.date">{{ displayDate(item.date) }}</time>
-        </p>
-        <h3 class="font-heading text-lg font-medium md:text-xl">
-          {{ item.title }}
-        </h3>
-        <p class="line-clamp-3 font-sans text-md">{{ item.description }}</p>
-        <UButton
-          :to="item.path"
-          class="mt-auto self-start bg-primary px-2 py-1 font-sans text-xs tracking-wider text-paper uppercase"
-        >
-          Read more<span class="sr-only">: {{ item.title }}</span>
-          <span class="absolute inset-0" aria-hidden="true" />
-        </UButton>
-      </article>
+      <StoryCard :story="item" :accent="index" />
     </UCarousel>
   </section>
 </template>
