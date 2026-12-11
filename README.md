@@ -1,75 +1,40 @@
-# Nuxt Minimal Starter
+# Roasted Positivity Club
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+The storefront at [roastedpositivityclub.com](https://roastedpositivityclub.com): a static Nuxt 4 site on Cloudflare that sells through Shopify's Storefront API. Product, cart and checkout calls go from the browser straight to Shopify; there is no server.
 
 ## Setup
 
-Make sure to install dependencies:
+Needs Node 22.18 or newer and pnpm.
 
 ```bash
-# npm
-npm install
-
-# pnpm
 pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
 ```
 
-## Development Server
+Create a `.env` file (git-ignored) with the store's public Storefront values:
 
-Start the development server on `http://localhost:3000`:
-
-```bash
-# npm
-npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
+```
+NUXT_PUBLIC_SHOPIFY_STORE_DOMAIN=<store>.myshopify.com
+NUXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN=<public Storefront API token>
+NUXT_PUBLIC_SHOPIFY_API_VERSION=2026-10
 ```
 
-## Production
+## Commands
 
-Build the application for production:
+| Command           | What it does                                                                 |
+| ----------------- | ---------------------------------------------------------------------------- |
+| `pnpm dev`        | Dev server at http://localhost:3000                                          |
+| `pnpm build`      | Static build into `.output/public`; fails if the Shopify values are missing  |
+| `pnpm preview`    | Build, then serve it locally the way Cloudflare does (http://localhost:8787) |
+| `pnpm test`       | Tests for the price maths                                                    |
+| `pnpm format`     | Prettier                                                                     |
+| `pnpm run deploy` | Build and publish to Cloudflare                                              |
 
-```bash
-# npm
-npm run build
+## Deploying
 
-# pnpm
-pnpm build
+Run `pnpm exec wrangler login` once, then `pnpm run deploy` (not `pnpm deploy`, which is pnpm's own command). It builds with the values in `.env` and uploads the files. `wrangler.jsonc` holds the Worker name and the two domains.
 
-# yarn
-yarn build
+To deploy from Cloudflare's Workers Builds instead, add the three variables as build variables there, with `pnpm run build` as the build command and `npx wrangler deploy` as the deploy command.
 
-# bun
-bun run build
-```
+## Secrets
 
-Locally preview production build:
-
-```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+There are none. The three Shopify values are public: the build writes them into every page so the browser can call Shopify. That is why only the public Storefront token belongs in them. Never put an Admin API token, or anything else private, in a `NUXT_PUBLIC_` variable.
