@@ -37,7 +37,7 @@
             the roaster's address. A week later, they'd be back, asking him to
             just buy it for them.
           </p>
-          <p class="font-heading text-xl font-medium">Fair enough.</p>
+          <p class="text-xl font-medium">Fair enough.</p>
           <p>
             Buying good coffee shouldn't feel like homework. Walk into a
             roastery and you'll find shelves of beans, tasting notes, and words
@@ -59,10 +59,10 @@
             pouring it, the people sitting across from you, and the
             conversations that happen along the way.
           </p>
-          <p class="font-heading text-xl font-medium">
+          <p class="text-xl font-medium">
             The beans matter. The company matters more.
           </p>
-          <p class="font-heading text-xl font-medium">
+          <p class="text-xl font-medium">
             So make two cups and go find someone to talk to.
           </p>
         </div>

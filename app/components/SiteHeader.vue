@@ -14,14 +14,32 @@ const {
   amountToFreeShipping,
   hasFreeShipping,
   freeShippingProgress,
-  shippingFee,
   total,
+  totalExclVat,
+  vat,
+  isSyncing,
+  isQuoting,
+  shipping,
+  error: cartError,
 } = storeToRefs(cart);
 const cartItems = computed(
   () => `${cartCount.value} ${cartCount.value === 1 ? "item" : "items"}`,
 );
 
 const menuOpen = ref(false);
+
+const checkingOut = ref(false);
+async function checkout() {
+  checkingOut.value = true;
+  try {
+    await cart.checkout(); // navigates away on success
+  } catch (e) {
+    console.error(e);
+    cartError.value = "We couldn't start checkout. Please try again.";
+  } finally {
+    checkingOut.value = false;
+  }
+}
 
 const cartClose = useTemplateRef<ComponentPublicInstance>("cartClose");
 
@@ -125,14 +143,22 @@ if (import.meta.client) {
                   }}</span>+
                 </template>
                 <template v-else-if="hasFreeShipping">
-                  You've unlocked free shipping
+                  Good friend move. Shipping's on us
+                  <span aria-hidden="true">🥳</span>
                 </template>
+                <!-- Previous copy, kept for later:
                 <template v-else>
                   Add
                   <span class="tabular-nums">{{
                     formatPrice(amountToFreeShipping)
                   }}</span>
                   more for free shipping
+                </template>
+                -->
+                <!-- "Second bag" assumes AED 99 bags: two clear the AED 150 threshold. Emoji hidden from screen readers. -->
+                <template v-else>
+                  Got a coffee buddy? Grab them a bag and shipping's on us
+                  <span aria-hidden="true">🎁</span>
                 </template>
               </p>
               <div
@@ -161,7 +187,7 @@ if (import.meta.client) {
             <ul v-else>
               <li
                 v-for="item in items"
-                :key="item.id"
+                :key="item.variantId"
                 class="flex flex-col gap-3 border-b py-6"
               >
                 <div class="flex items-start justify-between gap-4">
@@ -182,7 +208,9 @@ if (import.meta.client) {
                       variant="nav"
                       :aria-label="`Decrease quantity of ${item.name}`"
                       class="px-3 py-1 text-lg transition-invert active:scale-[0.97]"
-                      @click="cart.updateQuantity(item.id, item.quantity - 1)"
+                      @click="
+                        cart.updateQuantity(item.variantId, item.quantity - 1)
+                      "
                     >
                       −
                     </UButton>
@@ -196,7 +224,9 @@ if (import.meta.client) {
                       variant="nav"
                       :aria-label="`Increase quantity of ${item.name}`"
                       class="px-3 py-1 text-lg transition-invert active:scale-[0.97]"
-                      @click="cart.updateQuantity(item.id, item.quantity + 1)"
+                      @click="
+                        cart.updateQuantity(item.variantId, item.quantity + 1)
+                      "
                     >
                       +
                     </UButton>
@@ -208,7 +238,7 @@ if (import.meta.client) {
                     variant="nav"
                     :aria-label="`Remove ${item.name} from cart`"
                     class="-mr-2 px-2 py-1 text-md transition-invert active:scale-[0.97]"
-                    @click="cart.removeItem(item.id)"
+                    @click="cart.removeItem(item.variantId)"
                   >
                     Remove
                   </UButton>
@@ -218,24 +248,62 @@ if (import.meta.client) {
           </template>
 
           <template v-if="!isEmpty" #footer>
-            <dl class="flex flex-col gap-2 text-md">
+            <!-- Figures come from Shopify's cart.cost; dimmed while an edit is still syncing. -->
+            <dl
+              class="flex flex-col gap-2 text-md transition-opacity"
+              :class="(isSyncing || isQuoting) && 'opacity-50'"
+              :aria-busy="isSyncing || isQuoting"
+            >
               <div class="flex items-baseline justify-between">
-                <dt>Subtotal</dt>
+                <dt>Items</dt>
                 <dd class="tabular-nums">{{ formatPrice(subtotal) }}</dd>
               </div>
               <div class="flex items-baseline justify-between">
                 <dt>Shipping</dt>
+                <!-- Shopify's rate for this cart (quoted for a UAE address); unknown → left to checkout. -->
                 <dd class="tabular-nums">
-                  {{ shippingFee === 0 ? "Free" : formatPrice(shippingFee) }}
+                  {{
+                    shipping === 0
+                      ? "Free"
+                      : shipping !== null
+                        ? formatPrice(shipping)
+                        : "Calculated at checkout"
+                  }}
                 </dd>
+              </div>
+              <!-- Prices include 5% VAT: these lines split the total, they don't add to it. -->
+              <div
+                class="mt-2 flex items-baseline justify-between border-t pt-4"
+              >
+                <dt>Subtotal (excl. VAT)</dt>
+                <dd class="tabular-nums">{{ formatPrice(totalExclVat) }}</dd>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <dt>VAT (5%)</dt>
+                <dd class="tabular-nums">{{ formatPrice(vat) }}</dd>
               </div>
               <div
                 class="mt-2 flex items-baseline justify-between border-t pt-4 text-lg font-medium"
               >
-                <dt>Total</dt>
+                <dt>Total (incl. VAT)</dt>
                 <dd class="tabular-nums">{{ formatPrice(total) }}</dd>
               </div>
             </dl>
+            <p
+              v-if="cartError"
+              role="alert"
+              class="mt-4 font-sans text-sm text-accent-003"
+            >
+              {{ cartError }}
+            </p>
+            <UButton
+              variant="cta"
+              class="mt-6 w-full disabled:pointer-events-none disabled:opacity-50"
+              :disabled="checkingOut"
+              @click="checkout"
+            >
+              {{ checkingOut ? "Opening checkout…" : "Checkout" }}
+            </UButton>
           </template>
         </UDrawer>
       </div>

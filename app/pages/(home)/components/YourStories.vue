@@ -12,11 +12,25 @@ const accentClasses = [
 const { data: stories } = await useAsyncData("stories", () =>
   queryCollection("stories").order("date", "DESC").all(),
 );
+// Desktop (lg+) shows only the 5 newest; smaller screens get them all. The extra slides are removed, not hidden:
+// Embla measures display:none slides at 0 and then thinks the track fits, disabling the arrows. isDesktop is set
+// after mount, so server and first client render match; only the off-screen 6th+ slides drop out afterwards.
+const DESKTOP_LIMIT = 5;
+const isDesktop = ref(false);
+onMounted(() => {
+  const query = matchMedia("(width >= 64rem)");
+  const sync = () => (isDesktop.value = query.matches);
+  sync();
+  query.addEventListener("change", sync);
+  onBeforeUnmount(() => query.removeEventListener("change", sync));
+});
 const items = computed(() =>
-  (stories.value ?? []).map((story, i) => ({
-    ...story,
-    class: accentClasses[i % accentClasses.length],
-  })),
+  (stories.value ?? [])
+    .map((story, i) => ({
+      ...story,
+      class: accentClasses[i % accentClasses.length],
+    }))
+    .slice(0, isDesktop.value ? DESKTOP_LIMIT : undefined),
 );
 
 /** "2026-12-01" → "01.12.2026" (day first, as in the UAE). */

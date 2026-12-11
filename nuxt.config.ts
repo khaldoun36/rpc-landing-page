@@ -5,6 +5,13 @@ export default defineNuxtConfig({
   // Nuxt UI also registers @nuxt/fonts, @nuxt/icon and the Tailwind Vite plugin.
   modules: ["@nuxt/ui", "@pinia/nuxt", "@nuxt/content"],
   css: ["~/assets/css/main.css"],
+  runtimeConfig: {
+    // Filled from NUXT_PUBLIC_SHOPIFY_STORE_DOMAIN, _STOREFRONT_TOKEN and _API_VERSION (.env in dev and build).
+    // Public on purpose: the Storefront API is called from the browser with the public token.
+    public: {
+      shopify: { storeDomain: "", storefrontToken: "", apiVersion: "" },
+    },
+  },
   pages: {
     // Pages live in their own folders with page-only components beside them; those must not become routes.
     pattern: ["**/*.vue", "!**/components/**"],

@@ -1,19 +1,103 @@
 <script setup lang="ts">
-const cart = useCartStore();
+const HANDLE = "drop-001";
+const ROAST_STEPS = 7; // custom.roast_level runs 1–7
 
-const drop001: CartProduct = {
-  id: "drop-001",
-  name: "Drop 001",
-  subtitle: "House Blend · 250g",
-  price: 9900,
-};
-
-function addToCart() {
-  cart.addItem(drop001);
-  cart.isOpen = true;
+interface ProductResponse {
+  product: {
+    title: string;
+    description: string;
+    seo: { title: string | null; description: string | null };
+    images: {
+      nodes: {
+        url: string;
+        altText: string | null;
+        width: number;
+        height: number;
+      }[];
+    };
+    variants: {
+      nodes: {
+        id: string;
+        price: { amount: string };
+        availableForSale: boolean;
+        quantityAvailable: number | null;
+        selectedOptions: { name: string; value: string }[];
+      }[];
+    };
+    metafields: ({ key: string; value: string } | null)[];
+  } | null;
 }
 
-const roast = { level: 5, steps: 7, label: "Medium-Dark Roast" };
+const shopify = useShopify();
+const cart = useCartStore();
+
+// Browser-only (server: false), so a static build never bakes in a stale price or stock level.
+const { data, status } = useLazyAsyncData(
+  `shopify-product-${HANDLE}`,
+  () =>
+    shopify<ProductResponse>(
+      `query Product($handle: String!) {
+        product(handle: $handle) {
+          title
+          description
+          seo { title description }
+          images(first: 2) { nodes { url(transform: { maxWidth: 1600 }) altText width height } }
+          variants(first: 1) {
+            nodes { id price { amount } availableForSale quantityAvailable selectedOptions { name value } }
+          }
+          metafields(identifiers: [
+            { namespace: "custom", key: "tasting_notes" }
+            { namespace: "custom", key: "roast_level" }
+            { namespace: "custom", key: "roast_label" }
+          ]) { key value }
+        }
+      }`,
+      { handle: HANDLE },
+    ),
+  { server: false },
+);
+
+const product = computed(() => {
+  const p = data.value?.product;
+  const variant = p?.variants.nodes[0];
+  if (!p || !variant) return null;
+  const meta = (key: string) => p.metafields.find((m) => m?.key === key)?.value;
+  let tastingNotes: string[] = [];
+  try {
+    tastingNotes = JSON.parse(meta("tasting_notes") ?? "[]"); // list.* metafields are a JSON string array
+  } catch {}
+  return {
+    title: p.title,
+    subtitle: variantSubtitle(variant.selectedOptions),
+    variantId: variant.id,
+    price: toFils(variant.price.amount),
+    availableForSale: variant.availableForSale,
+    tastingNotes,
+    roastLevel: Number(meta("roast_level")) || null,
+    roastLabel: meta("roast_label") ?? "",
+    // Box first, bag second; a missing one keeps its placeholder.
+    boxImage: p.images.nodes[0],
+    bagImage: p.images.nodes[1],
+  };
+});
+
+useSeoMeta({
+  title: () => data.value?.product?.seo.title || data.value?.product?.title,
+  description: () =>
+    data.value?.product?.seo.description || data.value?.product?.description,
+});
+
+function addToCart() {
+  const p = product.value;
+  if (!p?.availableForSale) return;
+  cart.addItem({
+    variantId: p.variantId,
+    name: p.title,
+    subtitle: p.subtitle,
+    price: p.price,
+  });
+  cart.isOpen = true;
+}
 </script>
 
 <template>
@@ -27,10 +111,19 @@ const roast = { level: 5, steps: 7, label: "Medium-Dark Roast" };
          Padding lives in the columns so the card's border-l meets the section's top and bottom borders. -->
     <div class="col-[content-container] grid lg:grid-cols-[2fr_1fr]">
       <div class="pt-8 lg:pr-8 lg:pb-8">
-        <!-- Placeholder: swap the div for <NuxtImg src="…" alt="Drop 001 coffee box" class="size-full object-cover" />. -->
+        <!-- First product image (the box); the placeholder stays until one is uploaded in Shopify. -->
+        <img
+          v-if="product?.boxImage"
+          :src="product.boxImage.url"
+          :alt="product.boxImage.altText ?? `${product.title} coffee box`"
+          :width="product.boxImage.width"
+          :height="product.boxImage.height"
+          class="aspect-[4/3] w-full border object-cover lg:aspect-auto lg:h-full"
+        />
         <div
+          v-else
           role="img"
-          aria-label="Drop 001 coffee box"
+          aria-label="Coffee box"
           class="grid aspect-[4/3] place-items-center border bg-primary/5 lg:aspect-auto lg:h-full"
         >
           <span aria-hidden="true" class="text-sm uppercase">
@@ -40,10 +133,19 @@ const roast = { level: 5, steps: 7, label: "Medium-Dark Roast" };
       </div>
 
       <article class="flex flex-col gap-6 py-8 lg:border-l lg:pl-8">
-        <!-- Placeholder: swap for <NuxtImg src="…" alt="Drop 001 coffee bag" class="size-full object-contain" />. -->
+        <!-- Second product image (the bag), same fallback. -->
+        <img
+          v-if="product?.bagImage"
+          :src="product.bagImage.url"
+          :alt="product.bagImage.altText ?? `${product.title} coffee bag`"
+          :width="product.bagImage.width"
+          :height="product.bagImage.height"
+          class="aspect-[4/3] w-full object-contain lg:aspect-[4/5]"
+        />
         <div
+          v-else
           role="img"
-          aria-label="Drop 001 coffee bag"
+          aria-label="Coffee bag"
           class="grid aspect-[4/3] place-items-center bg-primary/5 lg:aspect-[4/5]"
         >
           <span aria-hidden="true" class="text-sm uppercase">
@@ -51,59 +153,95 @@ const roast = { level: 5, steps: 7, label: "Medium-Dark Roast" };
           </span>
         </div>
 
-        <header class="flex items-start justify-between gap-4 border-t pt-6">
-          <div>
-            <h2 id="drop-001-title" class="text-display-xs font-medium">
-              Drop 001
-            </h2>
-            <p class="text-xs tracking-wider uppercase">House Blend · 250g</p>
-          </div>
-          <p class="font-heading text-lg whitespace-nowrap tabular-nums">
-            {{ formatPrice(drop001.price) }}
-          </p>
-        </header>
-
-        <dl class="flex flex-col gap-4 border-t pt-6">
-          <div>
-            <dt class="text-xs tracking-wider uppercase">Tasting notes</dt>
-            <dd class="text-md">Creamy, Cacao Nibs, Chocolate Finish</dd>
-          </div>
-          <div>
-            <dt class="text-xs tracking-wider uppercase">Roast</dt>
-            <dd>
-              <p class="text-md">{{ roast.label }}</p>
-              <div
-                role="img"
-                :aria-label="`Roast level ${roast.level} of ${roast.steps}, from light to dark`"
-                class="mt-2 flex gap-1"
-              >
-                <span
-                  v-for="step in roast.steps"
-                  :key="step"
-                  class="h-2 flex-1"
-                  :class="
-                    step === roast.level
-                      ? 'bg-accent-001'
-                      : step < roast.level
-                        ? 'bg-primary'
-                        : 'bg-primary/15'
-                  "
-                />
-              </div>
-              <div
-                aria-hidden="true"
-                class="mt-1 flex justify-between text-xs uppercase"
-              >
-                <span>Light</span>
-                <span>Dark</span>
-              </div>
-            </dd>
-          </div>
-        </dl>
-
-        <UButton variant="cta" class="mt-auto" @click="addToCart"
-          >Add to Cart</UButton
+        <p
+          v-if="status === 'error' || (status === 'success' && !product)"
+          role="alert"
+          class="border-t pt-6 text-md"
         >
+          We couldn't load this drop. Please refresh the page.
+        </p>
+
+        <!-- Loading: bars the size of the title and price, so the card doesn't jump when the product arrives. -->
+        <div
+          v-else-if="!product"
+          aria-busy="true"
+          class="flex animate-pulse items-start justify-between gap-4 border-t pt-6 motion-reduce:animate-none"
+        >
+          <span class="sr-only">Loading…</span>
+          <div class="flex flex-col gap-2">
+            <span class="block h-8 w-40 bg-primary/10" />
+            <span class="block h-4 w-28 bg-primary/10" />
+          </div>
+          <span class="block h-6 w-16 bg-primary/10" />
+        </div>
+
+        <template v-else>
+          <header class="flex items-start justify-between gap-4 border-t pt-6">
+            <div>
+              <h2 id="drop-001-title" class="text-display-xs font-medium">
+                {{ product.title }}
+              </h2>
+              <p class="text-xs tracking-wider uppercase">
+                {{ product.subtitle }}
+              </p>
+            </div>
+            <p class="font-heading text-lg whitespace-nowrap tabular-nums">
+              {{ formatPrice(product.price) }}
+            </p>
+          </header>
+
+          <dl
+            v-if="product.tastingNotes.length || product.roastLevel"
+            class="flex flex-col gap-4 border-t pt-6"
+          >
+            <div v-if="product.tastingNotes.length">
+              <dt class="text-xs tracking-wider uppercase">Tasting notes</dt>
+              <dd class="text-md">{{ product.tastingNotes.join(", ") }}</dd>
+            </div>
+            <div v-if="product.roastLevel">
+              <dt class="text-xs tracking-wider uppercase">Roast</dt>
+              <dd>
+                <p class="text-md">{{ product.roastLabel }}</p>
+                <div
+                  role="img"
+                  :aria-label="`Roast level ${product.roastLevel} of ${ROAST_STEPS}, from light to dark`"
+                  class="mt-2 flex gap-1"
+                >
+                  <span
+                    v-for="step in ROAST_STEPS"
+                    :key="step"
+                    class="h-2 flex-1"
+                    :class="
+                      step === product.roastLevel
+                        ? 'bg-accent-001'
+                        : step < product.roastLevel
+                          ? 'bg-primary'
+                          : 'bg-primary/15'
+                    "
+                  />
+                </div>
+                <div
+                  aria-hidden="true"
+                  class="mt-1 flex justify-between text-xs uppercase"
+                >
+                  <span>Light</span>
+                  <span>Dark</span>
+                </div>
+              </dd>
+            </div>
+          </dl>
+        </template>
+
+        <UButton
+          variant="cta"
+          class="mt-auto disabled:pointer-events-none disabled:opacity-50"
+          :disabled="!product?.availableForSale"
+          @click="addToCart"
+        >
+          {{
+            product && !product.availableForSale ? "Sold Out" : "Add to Cart"
+          }}
+        </UButton>
       </article>
     </div>
   </section>
