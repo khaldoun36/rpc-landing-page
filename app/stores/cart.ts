@@ -12,8 +12,11 @@ export interface CartItem {
 
 export type CartProduct = Omit<CartItem, "quantity">;
 
-/** Free shipping from AED 150, in fils like every other price. Must match the free rate in Shopify's shipping settings. */
+/** Delivery is free from AED 150 and a flat AED 15 below that; in fils like every other price.
+ *  Both must match the rates in Shopify's shipping settings: checkout charges what Shopify says, not this.
+ *  shortcut: one flat UAE rate; if rates start to vary (by emirate or weight), quote them from Shopify instead. */
 const FREE_SHIPPING_THRESHOLD = 15000;
+const SHIPPING_FEE = 1500;
 
 const CART_FIELDS = `
   fragment CartFields on Cart {
@@ -44,19 +47,6 @@ const LINES_UPDATE = `mutation CartLinesUpdate($cartId: ID!, $lines: [CartLineUp
   cartLinesUpdate(cartId: $cartId, lines: $lines) ${PAYLOAD} } ${CART_FIELDS}`;
 const LINES_REMOVE = `mutation CartLinesRemove($cartId: ID!, $lineIds: [ID!]!) {
   cartLinesRemove(cartId: $cartId, lineIds: $lineIds) ${PAYLOAD} } ${CART_FIELDS}`;
-
-// Shopify only returns shipping rates for a cart with an address (country and emirate at least). An address on the
-// real cart would pre-fill checkout, so a separate throwaway cart with the same lines asks for them instead.
-// Assumes one rate for the whole UAE: Dubai stands in for every emirate.
-const SHIPPING_QUOTE = `mutation ShippingQuote($lines: [CartLineInput!]!) {
-  cartCreate(input: {
-    lines: $lines
-    delivery: { addresses: [{ selected: true, address: { deliveryAddress: { countryCode: AE, provinceCode: "DU", city: "Dubai" } } }] }
-  }) {
-    cart { deliveryGroups(first: 5) { nodes { deliveryOptions { estimatedCost { amount } } } } }
-    userErrors { message }
-  }
-}`;
 
 interface ShopifyCart {
   id: string;
@@ -96,9 +86,6 @@ export const useCartStore = defineStore("cart", () => {
   const cost = ref<{ subtotal: number; total: number } | null>(null);
   const isSyncing = ref(false);
   const error = ref<string | null>(null);
-  /** Shopify's cheapest shipping rate for the cart, in fils; null when unknown (empty cart, no rate, error). */
-  const shipping = ref<number | null>(null);
-  const isQuoting = ref(false);
 
   const itemCount = computed(() =>
     items.value.reduce((sum, item) => sum + item.quantity, 0),
@@ -108,10 +95,6 @@ export const useCartStore = defineStore("cart", () => {
     () =>
       cost.value?.subtotal ??
       items.value.reduce((sum, item) => sum + item.price * item.quantity, 0),
-  );
-  // cart.cost leaves shipping to checkout, so the quoted rate is added here; prices already include 5% VAT.
-  const total = computed(
-    () => (cost.value?.total ?? subtotal.value) + (shipping.value ?? 0),
   );
   const isEmpty = computed(() => items.value.length === 0);
 
@@ -125,6 +108,13 @@ export const useCartStore = defineStore("cart", () => {
   );
   const freeShippingProgress = computed(() =>
     Math.min(100, (subtotal.value / FREE_SHIPPING_THRESHOLD) * 100),
+  );
+  const shipping = computed(() =>
+    isEmpty.value || hasFreeShipping.value ? 0 : SHIPPING_FEE,
+  );
+  // cart.cost leaves shipping to checkout, so the fee is added here; prices already include 5% VAT.
+  const total = computed(
+    () => (cost.value?.total ?? subtotal.value) + shipping.value,
   );
   // Splits the total, never adds to it.
   const vatBreakdown = computed(() => splitVat(total.value));
@@ -152,51 +142,6 @@ export const useCartStore = defineStore("cart", () => {
       price: toFils(line.merchandise.price.amount),
       quantity: line.quantity,
     }));
-    quoteShipping();
-  }
-
-  let quoteRun = 0;
-  async function quoteShipping() {
-    const run = ++quoteRun; // only the latest quote may write, so a slow answer can't overwrite a newer one
-    const lines = items.value.map((item) => ({
-      merchandiseId: item.variantId,
-      quantity: item.quantity,
-    }));
-    if (!lines.length) {
-      shipping.value = null;
-      isQuoting.value = false;
-      return;
-    }
-    isQuoting.value = true;
-    try {
-      const { cartCreate } = await shopify<{
-        cartCreate: {
-          cart: {
-            deliveryGroups: {
-              nodes: {
-                deliveryOptions: { estimatedCost: { amount: string } }[];
-              }[];
-            };
-          } | null;
-        };
-      }>(SHIPPING_QUOTE, { lines });
-      if (run !== quoteRun) return;
-      // One group per shipment; the cheapest option of each, summed.
-      const fees = (cartCreate.cart?.deliveryGroups.nodes ?? []).map((group) =>
-        Math.min(
-          ...group.deliveryOptions.map((o) => toFils(o.estimatedCost.amount)),
-        ),
-      );
-      shipping.value =
-        fees.length && fees.every(Number.isFinite)
-          ? fees.reduce((a, b) => a + b, 0)
-          : null;
-    } catch (e) {
-      console.error(e);
-      if (run === quoteRun) shipping.value = null;
-    } finally {
-      if (run === quoteRun) isQuoting.value = false;
-    }
   }
 
   async function createCart(lines: LineInput[]) {
@@ -365,7 +310,6 @@ export const useCartStore = defineStore("cart", () => {
     isOpen,
     cartId,
     isSyncing,
-    isQuoting,
     error,
     shipping,
     itemCount,

@@ -18,7 +18,6 @@ const {
   totalExclVat,
   vat,
   isSyncing,
-  isQuoting,
   shipping,
   error: cartError,
 } = storeToRefs(cart);
@@ -251,8 +250,8 @@ if (import.meta.client) {
             <!-- Figures come from Shopify's cart.cost; dimmed while an edit is still syncing. -->
             <dl
               class="flex flex-col gap-2 text-md transition-opacity"
-              :class="(isSyncing || isQuoting) && 'opacity-50'"
-              :aria-busy="isSyncing || isQuoting"
+              :class="isSyncing && 'opacity-50'"
+              :aria-busy="isSyncing"
             >
               <div class="flex items-baseline justify-between">
                 <dt>Items</dt>
@@ -260,15 +259,8 @@ if (import.meta.client) {
               </div>
               <div class="flex items-baseline justify-between">
                 <dt>Shipping</dt>
-                <!-- Shopify's rate for this cart (quoted for a UAE address); unknown → left to checkout. -->
                 <dd class="tabular-nums">
-                  {{
-                    shipping === 0
-                      ? "Free"
-                      : shipping !== null
-                        ? formatPrice(shipping)
-                        : "Calculated at checkout"
-                  }}
+                  {{ shipping === 0 ? "Free" : formatPrice(shipping) }}
                 </dd>
               </div>
               <!-- Prices include 5% VAT: these lines split the total, they don't add to it. -->
