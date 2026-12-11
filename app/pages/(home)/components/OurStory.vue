@@ -11,10 +11,10 @@
       <!-- 4:5 frame on desktop, square when stacked. object-top keeps the founders' faces in both crops. Centred beside the copy. -->
       <div class="pt-8 lg:self-center lg:pr-8 lg:pb-8">
         <img
-          src="/images/about-us.jpeg"
+          src="/images/about-us.webp"
           alt="The two founders of Roasted Positivity Club standing arm in arm, one giving a thumbs up"
-          width="960"
-          height="1280"
+          width="1600"
+          height="2134"
           loading="lazy"
           decoding="async"
           class="aspect-square w-full border object-cover object-top lg:aspect-[4/5]"
