@@ -1,6 +1,6 @@
 # Roasted Positivity Club
 
-The storefront at [roastedpositivityclub.com](https://roastedpositivityclub.com): a static Nuxt 4 site on Cloudflare that sells through Shopify's Storefront API. Product, cart and checkout calls go from the browser straight to Shopify; there is no server.
+The storefront at [roastedpositivity.club](https://roastedpositivity.club): a static Nuxt 4 site on Cloudflare that sells through Shopify's Storefront API. Product, cart and checkout calls go from the browser straight to Shopify; there is no server.
 
 ## Setup
 
@@ -31,7 +31,7 @@ NUXT_PUBLIC_SHOPIFY_API_VERSION=2026-10
 
 ## Deploying
 
-Run `pnpm exec wrangler login` once, then `pnpm run deploy` (not `pnpm deploy`, which is pnpm's own command). It builds with the values in `.env` and uploads the files. `wrangler.jsonc` holds the Worker name and the two domains.
+Run `pnpm exec wrangler login` once, then `pnpm run deploy` (not `pnpm deploy`, which is pnpm's own command). It builds with the values in `.env` and uploads the files. `wrangler.jsonc` holds the Worker name and the four hostnames. `worker.ts` redirects three of them to `roastedpositivity.club`; it does nothing else.
 
 To deploy from Cloudflare's Workers Builds instead, add the three variables as build variables there, with `pnpm run build` as the build command and `npx wrangler deploy` as the deploy command.
 

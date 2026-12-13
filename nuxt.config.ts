@@ -22,6 +22,8 @@ export default defineNuxtConfig({
   // Static site: every page is prerendered and served as files (Cloudflare Workers static assets, see wrangler.jsonc).
   // Pinned so a build on Cloudflare's CI, where Nitro would pick its Workers preset, gives the same output.
   nitro: { preset: "static" },
+  // worker.ts is outside Nuxt (Wrangler bundles it), so the type check has to be told about it.
+  typescript: { nodeTsConfig: { include: ["../worker.ts"] } },
   hooks: {
     // A build without the Shopify values would still succeed and ship a shop that can't load its product.
     // This hook skips `nuxt prepare` (which runs on install); dev is let through.

@@ -2,15 +2,30 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "rpc-storefront",
   "compatibility_date": "2026-12-08",
-  // Static files only (the `nuxt build` output), no Worker script. Unknown URLs get Nuxt's 404.html.
+  // Redirects the other hostnames to the canonical one, then serves the files. See worker.ts.
+  "main": "worker.ts",
+  // The files are the `nuxt build` output. Unknown URLs get Nuxt's 404.html.
   "assets": {
     "directory": "./.output/public",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
     // Serve /stories from stories/index.html directly instead of redirecting to /stories/.
     "html_handling": "drop-trailing-slash",
+    // The Worker runs first so it can redirect, except for the hashed files: they are most of a visit's requests,
+    // and a file served without the Worker is free and doesn't count towards the plan's daily request limit.
+    "run_worker_first": ["/*", "!/_nuxt/*"],
   },
-  // Cloudflare creates the DNS records and certificates on deploy. Fails if either hostname already has a DNS record.
+  // Cloudflare creates the DNS records and certificates on deploy. Keep the canonical hostname first: `wrangler dev`
+  // presents every request as the first route's hostname, so another one here would redirect local requests to the live site.
   "routes": [
+    {
+      "pattern": "roastedpositivity.club",
+      "custom_domain": true,
+    },
+    {
+      "pattern": "www.roastedpositivity.club",
+      "custom_domain": true,
+    },
     {
       "pattern": "roastedpositivityclub.com",
       "custom_domain": true,

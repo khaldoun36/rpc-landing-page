@@ -10,9 +10,10 @@ Storefront for Roasted Positivity Club: Nuxt 4 (`app/` is the srcDir), Tailwind 
 
 ## Hosting
 
-- `nitro.preset` is pinned to `static`: every page is prerendered and nothing runs on a server. Don't add `server/` routes or per-request rendering without changing that.
+- `nitro.preset` is pinned to `static`: every page is prerendered and Nuxt runs nothing on a server. Don't add `server/` routes or per-request rendering without changing that.
 - `runtimeConfig.public.shopify` comes from `NUXT_PUBLIC_SHOPIFY_*` in `.env` and is written into the HTML at build time. A build without those values fails on purpose (the `nitro:build:before` hook in `nuxt.config.ts`).
-- `wrangler.jsonc` serves `.output/public` as Workers static assets. `public/_headers` sets caching; `public/.assetsignore` keeps `.DS_Store` out of deploys.
+- `worker.ts` is the only code that runs on Cloudflare: it redirects the other three hostnames to `roastedpositivity.club` and passes everything else to the files. To change the canonical hostname, change it there, in `test/worker.test.ts`, and move it to the top of `routes` in `wrangler.jsonc` (`wrangler dev` presents requests as the first route's hostname).
+- `wrangler.jsonc` serves `.output/public` as Workers static assets. Files under `/_nuxt/` skip the Worker, which keeps them free of the plan's daily request limit. `public/_headers` sets caching; `public/.assetsignore` keeps `.DS_Store` out of deploys.
 - Client-side navigation reads the prerendered `_payload.json` files. A Content query that runs in the browser instead (a page that wasn't prerendered, such as an unknown story slug) downloads a 1 MB SQLite build. The prerenderer finds pages by following links, so every content page must be linked from another page.
 
 ## Conventions
