@@ -40,7 +40,7 @@ const { data, status } = useLazyAsyncData(
           title
           description
           seo { title description }
-          images(first: 2) { nodes { url(transform: { maxWidth: 1600 }) altText width height } }
+          images(first: 2) { nodes { url altText width height } }
           variants(first: 1) {
             nodes { id price { amount } availableForSale selectedOptions { name value } }
           }
@@ -115,6 +115,8 @@ function addToCart() {
         <img
           v-if="product?.boxImage"
           :src="product.boxImage.url"
+          :srcset="shopifySrcset(product.boxImage.url)"
+          sizes="(min-width: 64rem) min(55vw, 780px), 100vw"
           :alt="product.boxImage.altText ?? `${product.title} coffee box`"
           :width="product.boxImage.width"
           :height="product.boxImage.height"
@@ -133,20 +135,22 @@ function addToCart() {
       </div>
 
       <article class="flex flex-col gap-6 py-8 lg:border-l lg:pl-8">
-        <!-- Second product image (the bag), same fallback. -->
+        <!-- Second product image (the bag), same fallback. Shown whole on a tinted, bordered tile; the tint shows through a transparent image. -->
         <img
           v-if="product?.bagImage"
           :src="product.bagImage.url"
+          :srcset="shopifySrcset(product.bagImage.url)"
+          sizes="(min-width: 64rem) min(27vw, 372px), 100vw"
           :alt="product.bagImage.altText ?? `${product.title} coffee bag`"
           :width="product.bagImage.width"
           :height="product.bagImage.height"
-          class="aspect-[4/3] w-full object-contain lg:aspect-[4/5]"
+          class="aspect-[4/3] w-full border bg-primary/5 object-contain lg:aspect-[4/5]"
         />
         <div
           v-else
           role="img"
           aria-label="Coffee bag"
-          class="grid aspect-[4/3] place-items-center bg-primary/5 lg:aspect-[4/5]"
+          class="grid aspect-[4/3] place-items-center border bg-primary/5 lg:aspect-[4/5]"
         >
           <span aria-hidden="true" class="text-sm uppercase">
             Coffee Bag Image Placeholder
