@@ -47,21 +47,39 @@ To deploy from Cloudflare's Workers Builds instead, add the three variables as b
 
 ## Orders (direct sales)
 
-Every order is saved in the Worker's KV namespace (`ORDERS`) before anything else happens, so an email that fails loses nothing. Each entry records whether its email was sent. To read them: Cloudflare dashboard → Storage & Databases → KV → the namespace bound to `rpc-storefront`, or `pnpm exec wrangler kv key list --binding ORDERS --remote`. Failed emails are also in the Worker's logs.
+Every order is saved in the D1 database `rpc-orders` before anything else happens, so an email that fails loses nothing. Each row records whether its email was sent. Failed emails are also in the Worker's logs.
 
-Orders hold customers' names, phone numbers and addresses. Delete entries you no longer need.
+The table is defined in `migrations/`. After adding a migration, run `pnpm exec wrangler d1 migrations apply rpc-orders --remote` (and `--local` for `pnpm preview`).
+
+### The orders page
+
+The shop's owners read the orders on a private page that the Worker serves: a table, newest first, with search and CSV export. Its address is `https://roastedpositivity.club/<ORDERS_PAGE_PATH>`; the path is a secret, not in this repo.
+
+Two locks keep it private, and the path is only a third layer on top:
+
+1. **Cloudflare Access** stands in front of the page and its data. Only the people in its policy can sign in, with a one-time code sent to their email.
+2. **The Worker** checks the token Access issues on every request (`worker/access.ts`) and answers 403 without a valid one. Until `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` are set, it answers 403 to everyone.
+
+To set Access up (Zero Trust dashboard, once): add **One-time PIN** as a login method; create a policy that allows the owners' emails; create a self-hosted application for `roastedpositivity.club` with the path `<ORDERS_PAGE_PATH>*` (the `*` covers the data path) and attach the policy. Then copy the application's AUD tag and the team domain into the two secrets below.
+
+The payment status never changes by itself: the site can't hear back from Ziina, so check payments there.
+
+Orders hold customers' names, phone numbers and addresses. Delete rows you no longer need (`pnpm exec wrangler d1 execute rpc-orders --remote --command "DELETE FROM orders WHERE reference = 'RPC-…'"`).
 
 To change the product, its price or its photos, edit `shared/utils/product.ts`. The price there must match the amount of the Ziina link, because the link is what charges the customer.
 
 ## Secrets
 
-The Worker needs one:
+The Worker needs four:
 
-| Secret           | Value                                      |
-| ---------------- | ------------------------------------------ |
-| `ORDER_EMAIL_TO` | The address that receives the order emails |
+| Secret               | Value                                                                    |
+| -------------------- | ------------------------------------------------------------------------ |
+| `ORDER_EMAIL_TO`     | The address that receives the order emails                               |
+| `ORDERS_PAGE_PATH`   | The orders page's path: `orders-` plus at least 12 random letters/digits |
+| `ACCESS_TEAM_DOMAIN` | The Zero Trust team domain, `<team>.cloudflareaccess.com`                |
+| `ACCESS_AUD`         | The AUD tag of the Access application that protects the orders page      |
 
-Set it with `pnpm exec wrangler secret put ORDER_EMAIL_TO`, or in the dashboard under the Worker's Settings → Variables and Secrets (type: Secret). It must be the same address as `destination_address` on the `send_email` binding in `wrangler.jsonc`: the binding refuses any other recipient. For `pnpm preview`, put it in a git-ignored `.dev.vars` file as `ORDER_EMAIL_TO=<that address>`; local runs only log the email, they don't send it. Without the secret, orders are still saved, just not emailed.
+Set each with `pnpm exec wrangler secret put <NAME>`, or in the dashboard under the Worker's Settings → Variables and Secrets (type: Secret). `ORDER_EMAIL_TO` must be the same address as `destination_address` on the `send_email` binding in `wrangler.jsonc`: the binding refuses any other recipient. For `pnpm preview`, put it in a git-ignored `.dev.vars` file as `ORDER_EMAIL_TO=<that address>`; local runs only log the email, they don't send it. Without the secret, orders are still saved, just not emailed.
 
 The email goes out through Cloudflare Email Service, which needs two things set up on the Cloudflare account, once:
 

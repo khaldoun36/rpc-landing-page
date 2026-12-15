@@ -58,8 +58,8 @@ test("validateOrder requires everything but the notes and tidies what it accepts
   assert.ok(validateOrder({ ...VALID, name: 42 }).errors.name);
 });
 
-// A stand-in for the Worker's bindings: `saved` is the KV namespace, `emails` what was handed to the email
-// binding, `pending` what was handed to waitUntil.
+// A stand-in for the Worker's bindings: `saved` is the orders table (by reference, as the upsert leaves it),
+// `emails` what was handed to the email binding, `pending` what was handed to waitUntil.
 type Email = {
   to: string;
   from: { email: string };
@@ -67,12 +67,30 @@ type Email = {
   text: string;
 };
 function setup(overrides: object = {}) {
-  const saved = new Map<string, string>();
+  const saved = new Map<string, Record<string, unknown>>();
   const emails: Email[] = [];
   const pending: Promise<unknown>[] = [];
   const env = {
     ASSETS: { fetch: async () => new Response("asset") },
-    ORDERS: { put: async (k: string, v: string) => void saved.set(k, v) },
+    ORDERS_DB: {
+      prepare: (sql: string) => ({
+        bind: (...values: unknown[]) => ({
+          run: async () => {
+            const columns = /\(([^)]+)\)/.exec(sql)![1]!.split(", ");
+            assert.equal(values.length, columns.length, sql);
+            const row = Object.fromEntries(
+              columns.map((c, i) => [c, values[i]]),
+            );
+            // The upsert only ever changes email_status on a row that exists.
+            const old = saved.get(String(row.reference));
+            saved.set(
+              String(row.reference),
+              old ? { ...old, email_status: row.email_status } : row,
+            );
+          },
+        }),
+      }),
+    },
     ORDER_LIMIT: { limit: async () => ({ success: true }) },
     EMAIL: {
       send: async (email: Email) => {
@@ -93,7 +111,7 @@ function setup(overrides: object = {}) {
       env as never,
       { waitUntil: (p: Promise<unknown>) => void pending.push(p) },
     );
-  const records = () => [...saved.values()].map((v) => JSON.parse(v));
+  const records = () => [...saved.values()];
   return { saved, emails, pending, post, records };
 }
 
@@ -117,10 +135,23 @@ test("a valid order is saved, emailed to the shop and answered with a reference"
   await Promise.all(pending);
 
   const [record] = records();
-  assert.equal(record.reference, reference);
-  assert.equal(record.phone, "+971501234567");
-  assert.equal(record.price, 8900);
-  assert.equal(record.email, "sent: msg-1");
+  assert.deepEqual(record, {
+    reference,
+    placed_at: record!.placed_at,
+    name: "Aisha Khan",
+    phone: "+971501234567",
+    emirate: "Dubai",
+    area: "Al Barsha",
+    building: "Tower 2",
+    unit: "1204",
+    notes: "Call on arrival\nGate code 12",
+    product: "Drop 001 (House Blend · 250g)",
+    quantity: 1,
+    total: 8900,
+    payment_status: "pending",
+    email_status: "sent: msg-1",
+  });
+  assert.match(String(record!.placed_at), /^\d{4}-\d\d-\d\dT[\d:.]+Z$/);
   // The success line names the order but carries no customer details.
   assert.deepEqual(logged.mock.calls[0]!.arguments, [
     "Order email sent",
@@ -158,7 +189,7 @@ test("a failed email doesn't fail the order: it is saved and logged", async (t) 
     const { pending, post, records } = setup(broken);
     assert.equal((await post(VALID)).status, 200);
     await Promise.all(pending);
-    assert.match(records()[0].email, /^failed/);
+    assert.match(String(records()[0]!.email_status), /^failed/);
   }
   assert.equal(logged.mock.callCount(), 2);
   assert.match(
@@ -171,10 +202,14 @@ test("if the order can't be saved, the email decides", async (t) => {
   t.mock.method(console, "error", () => {});
   t.mock.method(console, "log", () => {});
   const noStorage = {
-    ORDERS: {
-      put: async () => {
-        throw new Error("KV down");
-      },
+    ORDERS_DB: {
+      prepare: () => ({
+        bind: () => ({
+          run: async () => {
+            throw new Error("D1 down");
+          },
+        }),
+      }),
     },
   };
   assert.equal((await setup(noStorage).post(VALID)).status, 200);

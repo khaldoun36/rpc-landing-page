@@ -1,7 +1,10 @@
-// The site is static files. This Worker does two things before handing over to them: it sends the other hostnames
-// to the canonical one, and it takes orders from the checkout page (POST /api/orders) while Shopify is off.
+// The site is static files. This Worker does three things before handing over to them: it sends the other
+// hostnames to the canonical one, it takes orders from the checkout page (POST /api/orders) while Shopify is off,
+// and it serves the private orders page to people signed in through Cloudflare Access.
 import { validateOrder, type OrderDetails } from "./shared/utils/order.ts";
 import { localProduct } from "./shared/utils/product.ts";
+import { accessIdentity, type AccessConfig } from "./worker/access.ts";
+import { ORDERS_PAGE_HTML } from "./worker/orders-page.ts";
 
 const CANONICAL_HOST = "roastedpositivity.club";
 const OTHER_HOSTS = new Set([
@@ -23,10 +26,37 @@ export function canonicalRedirect(request: Request): Response | undefined {
   return Response.redirect(url.href, isRead ? 301 : 308);
 }
 
-interface Env {
+/** The columns of the `orders` table (migrations/), in the one order every query here uses. */
+const ORDER_COLUMNS = [
+  "reference",
+  "placed_at",
+  "name",
+  "phone",
+  "emirate",
+  "area",
+  "building",
+  "unit",
+  "notes",
+  "product",
+  "quantity",
+  "total",
+  "payment_status",
+  "email_status",
+] as const;
+type OrderRow = Record<(typeof ORDER_COLUMNS)[number], string | number>;
+
+interface Statement {
+  bind(...values: unknown[]): Statement;
+  run(): Promise<unknown>;
+  all(): Promise<{ results: unknown[] }>;
+}
+
+interface Env extends AccessConfig {
   ASSETS: { fetch(request: Request): Promise<Response> };
-  /** Workers KV: one entry per order. */
-  ORDERS: { put(key: string, value: string): Promise<void> };
+  /** D1: one row per order. */
+  ORDERS_DB: { prepare(sql: string): Statement };
+  /** Secret: the path of the private orders page, "orders-" plus at least 12 random characters. */
+  ORDERS_PAGE_PATH?: string;
   ORDER_LIMIT: {
     limit(options: { key: string }): Promise<{ success: boolean }>;
   };
@@ -129,42 +159,46 @@ async function placeOrder(request: Request, env: Env, ctx: Context) {
 
   const reference = orderReference();
   const placedAt = new Date();
-  const record = {
+  const record: OrderRow = {
     reference,
-    placedAt: placedAt.toISOString(),
-    product: `${localProduct.title} (${localProduct.subtitle})`,
-    price: localProduct.price,
+    placed_at: placedAt.toISOString(),
     ...values,
-    status: "Pending payment — check Ziina",
-    email: "pending",
+    product: `${localProduct.title} (${localProduct.subtitle})`,
+    quantity: 1, // one bag per order: the Ziina link charges a fixed amount
+    total: localProduct.price,
+    payment_status: "pending",
+    email_status: "pending",
   };
-  // The key starts with the time, so the dashboard lists orders oldest first.
-  const key = `${record.placedAt}_${reference}`;
-  const save = () => env.ORDERS.put(key, JSON.stringify(record));
+  // One statement for both writes: the first inserts the order, the second (same reference) records how the
+  // email went. The column names are constants from this file; every value is bound, never spliced into the SQL.
+  const save = () =>
+    env.ORDERS_DB.prepare(
+      `INSERT INTO orders (${ORDER_COLUMNS.join(", ")})
+       VALUES (${ORDER_COLUMNS.map(() => "?").join(", ")})
+       ON CONFLICT (reference) DO UPDATE SET email_status = excluded.email_status`,
+    )
+      .bind(...ORDER_COLUMNS.map((column) => record[column]))
+      .run();
   const notify = async () => {
-    record.email = await sendOrderEmail(
+    const result = await sendOrderEmail(
       env,
       `New order ${reference}: ${values.name}, ${values.emirate}`,
       orderMessage(reference, placedAt, values),
     );
-    const sent = record.email.startsWith("sent");
+    record.email_status = result;
+    const sent = result.startsWith("sent");
     // A failure is logged with its error code and the whole order, so the order can be recovered from the logs.
     // A success is logged without any customer details.
-    if (sent) console.log("Order email sent", reference, record.email);
-    else
-      console.error(
-        "Order email not sent",
-        record.email,
-        JSON.stringify(record),
-      );
+    if (sent) console.log("Order email sent", reference, result);
+    else console.error("Order email not sent", result, JSON.stringify(record));
     return sent;
   };
 
   try {
     await save();
   } catch (error) {
-    // Storage is down, so the email is the only copy: wait for it, and fail the order if it fails too,
-    // so the customer retries instead of paying for an order nobody received.
+    // A failed write never fails the order by itself. But the email is then the only copy, so wait for it, and
+    // fail the order only if that fails too: the customer retries instead of paying for an order nobody received.
     console.error("Order not saved", String(error), JSON.stringify(record));
     return (await notify())
       ? json(200, { reference })
@@ -181,14 +215,61 @@ async function placeOrder(request: Request, env: Env, ctx: Context) {
   return json(200, { reference });
 }
 
+/** Which part of the private orders page a path is: the page ("/orders-…"), its data ("/orders-…/orders.json"),
+ *  or neither. Without the ORDERS_PAGE_PATH secret, or with one short enough to guess, the page doesn't exist. */
+function ordersRoute(pathname: string, env: Env) {
+  if (!/^orders-[a-z0-9]{12,}$/.test(env.ORDERS_PAGE_PATH ?? "")) return null;
+  const page = `/${env.ORDERS_PAGE_PATH}`;
+  if (pathname === page) return "page";
+  return pathname === `${page}/orders.json` ? "data" : null;
+}
+
+// Sent with every answer from the orders page, refusals included: keep it out of search engines, caches and
+// Referer headers (the path is part of what keeps the page private).
+const PRIVATE_HEADERS = {
+  "X-Robots-Tag": "noindex, nofollow",
+  "Cache-Control": "no-store",
+  "Referrer-Policy": "no-referrer",
+};
+
+/** The orders page and its data. Cloudflare Access stands in front of both paths; the token it issues is checked
+ *  again here, before anything else, so nothing is ever returned without it. */
+async function ordersPage(request: Request, env: Env, route: "page" | "data") {
+  if (!(await accessIdentity(request, env)))
+    return new Response("Forbidden", { status: 403, headers: PRIVATE_HEADERS });
+  if (request.method !== "GET")
+    return new Response("Method not allowed", {
+      status: 405,
+      headers: PRIVATE_HEADERS,
+    });
+  if (route === "page")
+    return new Response(ORDERS_PAGE_HTML, {
+      headers: {
+        ...PRIVATE_HEADERS,
+        "Content-Type": "text/html; charset=utf-8",
+        // The page needs only its own inline style and script, and to fetch its data from this site.
+        "Content-Security-Policy":
+          "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      },
+    });
+  // shortcut: the newest 1,000 orders in one answer, searched in the browser; page through them when there are more.
+  const { results } = await env.ORDERS_DB.prepare(
+    `SELECT ${ORDER_COLUMNS.join(", ")} FROM orders ORDER BY placed_at DESC LIMIT 1000`,
+  ).all();
+  return Response.json({ orders: results }, { headers: PRIVATE_HEADERS });
+}
+
 export default {
   fetch(request: Request, env: Env, ctx: Context) {
     const redirect = canonicalRedirect(request);
     if (redirect) return redirect;
-    if (new URL(request.url).pathname === "/api/orders")
+    const { pathname } = new URL(request.url);
+    if (pathname === "/api/orders")
       return request.method === "POST"
         ? placeOrder(request, env, ctx)
         : json(405, { error: "Method not allowed." });
+    const route = ordersRoute(pathname, env);
+    if (route) return ordersPage(request, env, route);
     return env.ASSETS.fetch(request);
   },
 };

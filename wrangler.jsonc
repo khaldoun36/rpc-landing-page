@@ -15,9 +15,17 @@
     // and a file served without the Worker is free and doesn't count towards the plan's daily request limit.
     "run_worker_first": ["/*", "!/_nuxt/*"],
   },
-  // Orders from the checkout page (POST /api/orders in worker.ts). Every order is saved in this KV namespace, whether
-  // or not its email goes out. No id here: the first deploy creates the namespace and links it.
-  "kv_namespaces": [{ "binding": "ORDERS" }],
+  // Orders from the checkout page (POST /api/orders in worker.ts). Every order is saved in this D1 database, whether
+  // or not its email goes out; the private orders page reads from it. The table is created by the files in migrations/
+  // (`wrangler d1 migrations apply rpc-orders --remote`, and `--local` for `wrangler dev`).
+  "d1_databases": [
+    {
+      "binding": "ORDERS_DB",
+      "database_name": "rpc-orders",
+      "database_id": "347111d4-5fe1-420f-b7e3-1587145ab1f5",
+      "migrations_dir": "migrations",
+    },
+  ],
   // Sends each order by email (Cloudflare Email Service). The sender is orders@roastedpositivity.club, so that domain
   // must stay onboarded for Email Sending. The binding can only send to the one address below, which must also be the
   // value of the ORDER_EMAIL_TO secret and a verified destination address on the account.
