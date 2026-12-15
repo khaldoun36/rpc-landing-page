@@ -1,3 +1,8 @@
+// The one switch for how the shop sells. Unset or anything but "true": direct sales (product from
+// shared/utils/product.ts, the /checkout page, payment on Ziina). USE_SHOPIFY=true in .env or the build
+// environment: product, cart and checkout come from Shopify again. It is read at build time, so rebuild and redeploy.
+const USE_SHOPIFY = process.env.USE_SHOPIFY === "true";
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
@@ -16,6 +21,7 @@ export default defineNuxtConfig({
     // variables on CI) and written into the pages at build time.
     // Public on purpose: the Storefront API is called from the browser with the public token.
     public: {
+      useShopify: USE_SHOPIFY,
       shopify: { storeDomain: "", storefrontToken: "", apiVersion: "" },
     },
   },
@@ -25,10 +31,10 @@ export default defineNuxtConfig({
   // worker.ts is outside Nuxt (Wrangler bundles it), so the type check has to be told about it.
   typescript: { nodeTsConfig: { include: ["../worker.ts"] } },
   hooks: {
-    // A build without the Shopify values would still succeed and ship a shop that can't load its product.
+    // With Shopify on, a build without its values would still succeed and ship a shop that can't load its product.
     // This hook skips `nuxt prepare` (which runs on install); dev is let through.
     "nitro:build:before"(nitro) {
-      if (nitro.options.dev) return;
+      if (nitro.options.dev || !USE_SHOPIFY) return;
       const missing = ["STORE_DOMAIN", "STOREFRONT_TOKEN", "API_VERSION"]
         .map((key) => `NUXT_PUBLIC_SHOPIFY_${key}`)
         .filter((name) => !process.env[name]);
@@ -40,7 +46,12 @@ export default defineNuxtConfig({
   },
   pages: {
     // Pages live in their own folders with page-only components beside them; those must not become routes.
-    pattern: ["**/*.vue", "!**/components/**"],
+    // With Shopify on, checkout is Shopify's, so our /checkout page doesn't exist.
+    pattern: [
+      "**/*.vue",
+      "!**/components/**",
+      ...(USE_SHOPIFY ? ["!checkout/**"] : []),
+    ],
   },
   ui: {
     // No dark theme exists, so skip @nuxtjs/color-mode and its injected script.

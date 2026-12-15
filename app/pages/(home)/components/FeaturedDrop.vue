@@ -27,10 +27,13 @@ interface ProductResponse {
   } | null;
 }
 
+// false: the product is the local one (shared/utils/product.ts) and the button goes to /checkout.
+const fromShopify = useRuntimeConfig().public.useShopify;
 const shopify = useShopify();
 const cart = useCartStore();
 
 // Browser-only (server: false), so a static build never bakes in a stale price or stock level.
+// Not run at all (immediate: false) while Shopify is off.
 const { data, status } = useLazyAsyncData(
   `shopify-product-${HANDLE}`,
   () =>
@@ -53,14 +56,16 @@ const { data, status } = useLazyAsyncData(
       }`,
       { handle: HANDLE },
     ),
-  { server: false },
+  { server: false, immediate: fromShopify },
 );
 
 const product = computed(() => {
+  if (!fromShopify) return { ...localProduct, variantId: "" };
   const p = data.value?.product;
   const variant = p?.variants.nodes[0];
   if (!p || !variant) return null;
   const meta = (key: string) => p.metafields.find((m) => m?.key === key)?.value;
+  const [box, bag] = p.images.nodes;
   let tastingNotes: string[] = [];
   try {
     tastingNotes = JSON.parse(meta("tasting_notes") ?? "[]"); // list.* metafields are a JSON string array
@@ -75,15 +80,19 @@ const product = computed(() => {
     roastLevel: Number(meta("roast_level")) || null,
     roastLabel: meta("roast_label") ?? "",
     // Box first, bag second; a missing one keeps its placeholder.
-    boxImage: p.images.nodes[0],
-    bagImage: p.images.nodes[1],
+    boxImage: box && { ...box, srcset: shopifySrcset(box.url) },
+    bagImage: bag && { ...bag, srcset: shopifySrcset(bag.url) },
   };
 });
 
+// The page's title and description are the product's, wherever it comes from.
+const seoSource = computed(() =>
+  fromShopify ? data.value?.product : localProduct,
+);
 useSeoMeta({
-  title: () => data.value?.product?.seo.title || data.value?.product?.title,
+  title: () => seoSource.value?.seo.title || seoSource.value?.title,
   description: () =>
-    data.value?.product?.seo.description || data.value?.product?.description,
+    seoSource.value?.seo.description || seoSource.value?.description,
 });
 
 function addToCart() {
@@ -115,7 +124,7 @@ function addToCart() {
         <img
           v-if="product?.boxImage"
           :src="product.boxImage.url"
-          :srcset="shopifySrcset(product.boxImage.url)"
+          :srcset="product.boxImage.srcset"
           sizes="(min-width: 64rem) min(55vw, 780px), 100vw"
           :alt="product.boxImage.altText ?? `${product.title} coffee box`"
           :width="product.boxImage.width"
@@ -139,7 +148,7 @@ function addToCart() {
         <img
           v-if="product?.bagImage"
           :src="product.bagImage.url"
-          :srcset="shopifySrcset(product.bagImage.url)"
+          :srcset="product.bagImage.srcset"
           sizes="(min-width: 64rem) min(27vw, 372px), 100vw"
           :alt="product.bagImage.altText ?? `${product.title} coffee bag`"
           :width="product.bagImage.width"
@@ -236,14 +245,22 @@ function addToCart() {
           </dl>
         </template>
 
+        <!-- With Shopify the button fills the cart; without it, it is a link to the checkout page. -->
         <UButton
           variant="cta"
           class="mt-auto disabled:pointer-events-none disabled:opacity-50"
+          :to="
+            !fromShopify && product?.availableForSale ? '/checkout' : undefined
+          "
           :disabled="!product?.availableForSale"
-          @click="addToCart"
+          @click="fromShopify && addToCart()"
         >
           {{
-            product && !product.availableForSale ? "Sold Out" : "Add to Cart"
+            product && !product.availableForSale
+              ? "Sold Out"
+              : fromShopify
+                ? "Add to Cart"
+                : "Buy Now"
           }}
         </UButton>
       </article>

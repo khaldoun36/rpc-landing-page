@@ -41,6 +41,8 @@ const readId = (): string | null => {
 };
 
 export default defineNuxtPlugin((nuxtApp) => {
+  // No cart while Shopify is off; restoring one would also call a Shopify that isn't configured.
+  if (!useRuntimeConfig().public.useShopify) return;
   const cart = useCartStore();
 
   const restore = () => {

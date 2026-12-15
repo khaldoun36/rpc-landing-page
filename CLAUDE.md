@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Storefront for Roasted Positivity Club: Nuxt 4 (`app/` is the srcDir), Tailwind v4, Nuxt UI in unstyled mode, Pinia, `@nuxt/content` v3 and Shopify's Storefront API. Deployed as a static site on Cloudflare. Use pnpm. Prefer the smallest change that fully solves the task (`.claude/skills/ponytail`).
+Storefront for Roasted Positivity Club: Nuxt 4 (`app/` is the srcDir), Tailwind v4, Nuxt UI in unstyled mode, Pinia and `@nuxt/content` v3. Deployed as a static site on Cloudflare, behind one small Worker. It sells direct (own checkout page, payment on Ziina) or through Shopify's Storefront API, chosen by `USE_SHOPIFY`. Use pnpm. Prefer the smallest change that fully solves the task (`.claude/skills/ponytail`).
 
 ## Commands
 
@@ -12,9 +12,20 @@ Storefront for Roasted Positivity Club: Nuxt 4 (`app/` is the srcDir), Tailwind 
 
 - `nitro.preset` is pinned to `static`: every page is prerendered and Nuxt runs nothing on a server. Don't add `server/` routes or per-request rendering without changing that.
 - `runtimeConfig.public.shopify` comes from `NUXT_PUBLIC_SHOPIFY_*` in `.env` and is written into the HTML at build time. A build without those values fails on purpose (the `nitro:build:before` hook in `nuxt.config.ts`).
-- `worker.ts` is the only code that runs on Cloudflare: it redirects the other three hostnames to `roastedpositivity.club` and passes everything else to the files. To change the canonical hostname, change it there, in `test/worker.test.ts`, and move it to the top of `routes` in `wrangler.jsonc` (`wrangler dev` presents requests as the first route's hostname).
+- `worker.ts` is the only code that runs on Cloudflare: it redirects the other three hostnames to `roastedpositivity.club`, takes orders at `POST /api/orders`, and passes everything else to the files. `pnpm dev` doesn't run it, so test orders with `pnpm preview`. To change the canonical hostname, change it there, in `test/worker.test.ts`, and move it to the top of `routes` in `wrangler.jsonc` (`wrangler dev` presents requests as the first route's hostname).
 - `wrangler.jsonc` serves `.output/public` as Workers static assets. Files under `/_nuxt/` skip the Worker, which keeps them free of the plan's daily request limit. `public/_headers` sets caching; `public/.assetsignore` keeps `.DS_Store` out of deploys.
 - Client-side navigation reads the prerendered `_payload.json` files. A Content query that runs in the browser instead (a page that wasn't prerendered, such as an unknown story slug) downloads a 1 MB SQLite build. The prerenderer finds pages by following links, so every content page must be linked from another page.
+
+## Direct sales and the Shopify switch
+
+- `USE_SHOPIFY` (`.env` or the build environment, read at build time in `nuxt.config.ts`) is the only switch. Anything but `true` means direct sales. It reaches the app as `useRuntimeConfig().public.useShopify`. Keep both paths working: the Shopify code is switched off, not removed.
+- Direct: `FeaturedDrop` shows `localProduct` (`shared/utils/product.ts`) and its button links to `/checkout`; the header has no cart; the cart plugin does nothing. With Shopify on, `/checkout` is left out of the build by `pages.pattern`.
+- `shared/utils/` is imported by both the app (auto-imported) and `worker.ts` (relative imports, with the `.ts` extension so `node --test` can run them). Keep it free of Nuxt and browser APIs.
+- The server never trusts the page: `worker.ts` re-runs `validateOrder` and takes the product and price from `localProduct`, not from the request.
+- An order is saved to KV (`ORDERS`) first, then it is emailed to the shop in the background (the `EMAIL` binding, Cloudflare Email Service) and the result is written back. The customer is sent to pay as soon as the order is saved.
+- Email delivery depends on account setup, not code: `roastedpositivity.club` must be onboarded for Email Sending, and on the Workers Free plan the `ORDER_EMAIL_TO` address must be a verified destination address. The binding is locked to one recipient (`destination_address` in `wrangler.jsonc`); to change who gets the orders, change that and the secret together. `wrangler dev` only simulates the binding and logs the email.
+- `localProduct.price` is a hand-kept copy of the Ziina link's fixed amount. Change both together.
+- The product photos in `public/images/products/` are resized copies; the full-size originals in `public/images/` are kept out of deploys by `.assetsignore`.
 
 ## Conventions
 
@@ -39,6 +50,7 @@ Storefront for Roasted Positivity Club: Nuxt 4 (`app/` is the srcDir), Tailwind 
 - Cart (`app/stores/cart.ts`): edits change `items` at once, then `sync()` brings the Shopify cart in line, and Shopify's answer replaces the local state. Shopify reports an expired cart as a `userError` on `cartId` plus an unrelated empty cart, not as `cart: null`. On page load, a cart Shopify no longer has clears the items, because it was probably checked out.
 - `FREE_SHIPPING_THRESHOLD` and `SHIPPING_FEE` in the cart store are hand-kept copies of Shopify's shipping settings. Checkout charges what Shopify says, so change both places together.
 - Never read `localStorage` inside the store. `app/plugins/cart-storage.client.ts` restores the cart after `app:mounted`, so hydration matches the prerendered empty cart.
+- Form controls are native `<input>`, `<select>` and `<textarea>` (see `app/pages/checkout/`); only links and buttons go through `UButton`.
 - Shopify is called only from the browser (`useShopify()`, plain `$fetch`, no SDK). `FeaturedDrop` fetches with `server: false`, so a build never bakes in a price or stock level. Only the public Storefront token may be used anywhere.
 - Footer: the Spotify iframe is 24px taller than its 352px `overflow-hidden` frame and shifted up 12px, which crops the player's rounded corners.
 - The stories and the footer's social links are still placeholders.

@@ -23,5 +23,6 @@ logs
 .env.*
 !.env.example
 
-# Wrangler's local state
+# Wrangler's local state and local secrets
 .wrangler
+.dev.vars

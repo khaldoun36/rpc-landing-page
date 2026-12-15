@@ -1,1 +1,4 @@
 .DS_Store
+# Full-size originals of the product photos; the site serves the copies in images/products/.
+images/coffee_bag.png
+images/coffee_box.jpeg

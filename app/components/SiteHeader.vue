@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useBodyScrollLock } from "reka-ui";
 
+// The cart only exists with Shopify; direct sales go from the product straight to /checkout.
+const hasCart = useRuntimeConfig().public.useShopify;
 const cart = useCartStore();
 const {
   items,
@@ -89,7 +91,10 @@ if (import.meta.client) {
 
       <!-- Full-bleed cell: stretches to the row height and, from lg, runs through the breakout track
            (-mr = --breakout) so its right edge is the page's right grid line. The button fills it. -->
-      <div class="ml-auto self-stretch lg:-mr-(--breakout) lg:border-l">
+      <div
+        v-if="hasCart"
+        class="ml-auto self-stretch lg:-mr-(--breakout) lg:border-l"
+      >
         <!-- Modal (unlike the menu): Reka adds the backdrop, Escape, focus trap and the shared scroll lock.
              It sets body pointer-events to none, so the overlay needs pointer-events-auto or clicks fall through to the header. -->
         <UDrawer
@@ -317,6 +322,7 @@ if (import.meta.client) {
         <UButton
           :aria-label="menuOpen ? 'Close menu' : 'Open menu'"
           class="relative -mr-2 grid size-10 shrink-0 place-items-center lg:hidden"
+          :class="{ 'ml-auto': !hasCart }"
         >
           <span
             class="absolute h-[1.5px] w-6 bg-current transition-transform duration-200 ease-in-out motion-reduce:transition-none"
