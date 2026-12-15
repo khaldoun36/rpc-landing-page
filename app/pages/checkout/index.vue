@@ -47,12 +47,15 @@ async function submit() {
     window.location.assign(localProduct.paymentUrl);
   } catch (e) {
     submitting.value = false;
-    const data = (e as FetchError<{ error?: string; errors?: OrderErrors }>)
+    const data = (e as FetchError<{ error?: unknown; errors?: OrderErrors }>)
       .data;
     if (data?.errors) return showErrors(data.errors);
+    // Only the Worker's own replies carry a message. Anything else that answers (Nuxt's dev server, which has no
+    // order route and replies `error: true`; an error page from the network) gets the general one.
     formError.value =
-      data?.error ??
-      "We couldn't place your order. Please check your connection and try again.";
+      typeof data?.error === "string"
+        ? data.error
+        : "We couldn't place your order. Please check your connection and try again.";
   }
 }
 
