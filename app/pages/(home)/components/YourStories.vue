@@ -57,7 +57,7 @@ watch(
       </h2>
       <!-- Below md the row wraps (the highlighted phrase can't), so the arrows drop to their own line, right-aligned;
            gap-y-16 leaves room for the mascot standing on them. -->
-      <div class="relative ml-auto flex shrink-0">
+      <div v-if="items.length" class="relative ml-auto flex shrink-0">
         <!-- Decorative: stands on the arrows, centred over the join, feet 4px clear of the buttons (and click-through).
              Heights match the hero mascot (≈58/81/115px). -->
         <img
@@ -103,8 +103,12 @@ watch(
       </div>
     </header>
 
+    <!-- No stories yet: the heading stays, and a "Coming soon" panel takes the place of the arrows and the cards. -->
+    <StoriesComingSoon v-if="!items.length" class="col-[breakout] border-t" />
+
     <!-- Unstyled mode: viewport, track and slide widths must be set here. Arrow keys work when the carousel has focus. -->
     <UCarousel
+      v-else
       ref="carousel"
       v-slot="{ item, index }"
       :items="items"

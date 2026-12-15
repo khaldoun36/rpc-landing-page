@@ -24,7 +24,8 @@ useSeoMeta({
     <!-- Breakout width like the homepage carousel, so from xl the outer edges meet the vertical grid lines.
          Each cell's border-t draws the row lines; border-r separates columns except the last in each row
          (from xl the breakout line draws that edge). No bottom border: the footer closes the page. -->
-    <ul class="breakout grid md:grid-cols-2 lg:grid-cols-3">
+    <StoriesComingSoon v-if="!stories?.length" class="breakout border-t" />
+    <ul v-else class="breakout grid md:grid-cols-2 lg:grid-cols-3">
       <li
         v-for="(story, i) in stories"
         :key="story.path"

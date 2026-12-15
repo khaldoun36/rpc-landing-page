@@ -5,7 +5,13 @@ export default defineContentConfig({
     // Community stories. `title` and `description` (the card excerpt) come with the page type.
     stories: defineCollection({
       type: "page",
-      source: "stories/**/*.md",
+      // The community-story-NN.md files are templates: kept in the repo, left out of the site. With no real story,
+      // the homepage section and /stories show StoriesComingSoon instead of cards; add a story file under any
+      // other name and the cards come back by themselves.
+      source: {
+        include: "stories/**/*.md",
+        exclude: ["stories/community-story-*.md"],
+      },
       schema: z.object({
         tag: z.string(),
         author: z.string(),

@@ -53,4 +53,4 @@ Storefront for Roasted Positivity Club: Nuxt 4 (`app/` is the srcDir), Tailwind 
 - Form controls are native `<input>`, `<select>` and `<textarea>` (see `app/pages/checkout/`); only links and buttons go through `UButton`.
 - Shopify is called only from the browser (`useShopify()`, plain `$fetch`, no SDK). `FeaturedDrop` fetches with `server: false`, so a build never bakes in a price or stock level. Only the public Storefront token may be used anywhere.
 - Footer: the Spotify iframe is 24px taller than its 352px `overflow-hidden` frame and shifted up 12px, which crops the player's rounded corners.
-- The stories and the footer's social links are still placeholders.
+- There are no real stories yet. The `community-story-NN.md` files are templates that `content.config.ts` excludes, so the homepage section and `/stories` show `StoriesComingSoon` in place of the cards. A story file under any other name brings the cards back. The footer's social links are still placeholders.
