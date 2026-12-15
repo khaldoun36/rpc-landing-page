@@ -26,3 +26,7 @@ logs
 # Wrangler's local state and local secrets
 .wrangler
 .dev.vars
+
+# Full-size originals of the product photos (7.6 MB). The site serves the resized copies in public/images/products/.
+public/images/coffee_bag.png
+public/images/coffee_box.jpeg
