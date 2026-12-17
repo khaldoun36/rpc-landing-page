@@ -34,11 +34,13 @@ const cart = useCartStore();
 
 // Browser-only (server: false), so a static build never bakes in a stale price or stock level.
 // Not run at all (immediate: false) while Shopify is off.
+// Asked as a buyer in the UAE (@inContext), which is how every cart is created: Shopify then counts only the stock
+// at locations that deliver there. Without it, it counts every location and offers what the cart will refuse.
 const { data, status } = useLazyAsyncData(
   `shopify-product-${HANDLE}`,
   () =>
     shopify<ProductResponse>(
-      `query Product($handle: String!) {
+      `query Product($handle: String!) @inContext(country: AE) {
         product(handle: $handle) {
           title
           description

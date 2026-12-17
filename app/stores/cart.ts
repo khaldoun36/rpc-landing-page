@@ -134,13 +134,16 @@ export const useCartStore = defineStore("cart", () => {
       subtotal: toFils(cart.cost.subtotalAmount.amount),
       total: toFils(cart.cost.totalAmount.amount),
     };
-    items.value = (cart?.lines.nodes ?? []).map((line) => ({
-      variantId: line.merchandise.id,
-      name: line.merchandise.product.title,
-      subtitle: variantSubtitle(line.merchandise.selectedOptions),
-      price: toFils(line.merchandise.price.amount),
-      quantity: line.quantity,
-    }));
+    // A line Shopify couldn't fill at all (sold out) comes back with quantity 0: not something in the cart.
+    items.value = (cart?.lines.nodes ?? [])
+      .filter((line) => line.quantity > 0)
+      .map((line) => ({
+        variantId: line.merchandise.id,
+        name: line.merchandise.product.title,
+        subtitle: variantSubtitle(line.merchandise.selectedOptions),
+        price: toFils(line.merchandise.price.amount),
+        quantity: line.quantity,
+      }));
   }
 
   async function createCart(lines: LineInput[]) {
@@ -212,14 +215,24 @@ export const useCartStore = defineStore("cart", () => {
     running ??= (async () => {
       isSyncing.value = true;
       try {
+        // Shopify gives less than was asked for when stock runs short, without calling it an error.
+        let short = false;
         while (dirty) {
           dirty = false;
+          const asked = itemCount.value;
           const cart = await push();
           remote = cart;
           cartId.value = cart?.id ?? null;
-          if (!dirty) apply(cart);
+          if (!dirty) {
+            apply(cart);
+            short = itemCount.value < asked;
+          }
         }
-        error.value = null;
+        error.value = !short
+          ? null
+          : isEmpty.value
+            ? "Sorry, that just sold out."
+            : "Sorry, we don't have that many left. Your cart shows what's available.";
       } catch (e) {
         console.error(e);
         error.value = "We couldn't update your cart. Please try again.";

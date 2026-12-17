@@ -183,7 +183,17 @@ if (import.meta.client) {
               class="flex flex-1 flex-col items-center justify-center gap-2 text-center"
             >
               <p class="text-xl">Your cart is empty.</p>
-              <p class="font-sans text-md">Items you add will show up here.</p>
+              <!-- The cart can be empty because of the error: an item that sold out never makes it in. -->
+              <p
+                v-if="cartError"
+                role="alert"
+                class="font-sans text-md text-accent-003"
+              >
+                {{ cartError }}
+              </p>
+              <p v-else class="font-sans text-md">
+                Items you add will show up here.
+              </p>
             </div>
 
             <ul v-else>
