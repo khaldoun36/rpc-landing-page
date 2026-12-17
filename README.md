@@ -66,7 +66,15 @@ The payment status never changes by itself: the site can't hear back from Ziina,
 
 Orders hold customers' names, phone numbers and addresses. Delete rows you no longer need (`pnpm exec wrangler d1 execute rpc-orders --remote --command "DELETE FROM orders WHERE reference = 'RPC-…'"`).
 
-To change the product, its price or its photos, edit `shared/utils/product.ts`. To mark it out of stock, set `availableForSale` to `false` there and redeploy: the homepage button, the checkout page and the Worker all follow it. The price there must match the amount of the Ziina link, because the link is what charges the customer.
+To change the product, its price or its photos, edit `shared/utils/product.ts`.
+
+### Stock
+
+`productStock` in the same file says how many bags can be ordered: `quantity` orders placed from `since` onwards. The Worker counts them and refuses the rest, so the last bag can't be sold twice, and the pages switch to "Out of Stock" by themselves. The orders page shows how many are left.
+
+- **Restock:** set `quantity` to the number of bags you have and `since` to the current time in UTC (`node -e 'console.log(new Date().toISOString())'`), then redeploy.
+- **Close the shop:** set `quantity` to `0` and redeploy.
+- An order takes a bag as soon as it is placed, whether or not it is paid. Deleting an order's row gives the bag back. The price there must match the amount of the Ziina link, because the link is what charges the customer.
 
 ## Secrets
 

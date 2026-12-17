@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
+import { productStock } from "../shared/utils/product.ts";
 import worker from "../worker.ts";
 
 const TEAM = "rpc-test.cloudflareaccess.com";
@@ -52,7 +53,11 @@ function setup(t: TestContext, overrides: object = {}) {
     ORDERS_DB: {
       prepare: (sql: string) => {
         queries.push(sql);
-        return { all: async () => ({ results: ROWS }) };
+        return {
+          all: async () => ({ results: ROWS }),
+          // The stock count: three orders taken from the current stock.
+          bind: () => ({ first: async () => ({ taken: 3 }) }),
+        };
       },
     },
     ORDERS_PAGE_PATH: PAGE.slice(1),
@@ -85,8 +90,15 @@ test("with a valid Access token, the page and its data are served, newest order 
 
   const data = await get(`${PAGE}/orders.json`, jwt);
   assert.equal(data.status, 200);
-  assert.deepEqual(await data.json(), { orders: ROWS });
-  assert.match(queries[0]!, /FROM orders ORDER BY placed_at DESC/);
+  // The data comes with how much of the current stock is left (three orders taken in this test).
+  const { quantity } = productStock;
+  assert.deepEqual(await data.json(), {
+    orders: ROWS,
+    stock: { quantity, left: Math.max(0, quantity - 3) },
+  });
+  assert.ok(
+    queries.some((sql) => /FROM orders ORDER BY placed_at DESC/.test(sql)),
+  );
 
   for (const res of [page, data]) {
     assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow");

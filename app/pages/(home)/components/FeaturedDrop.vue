@@ -95,9 +95,18 @@ useSeoMeta({
     seoSource.value?.seo.description || seoSource.value?.description,
 });
 
+// Direct sales: stock is counted by the Worker, so the answer arrives after the page has loaded.
+const inStock = fromShopify ? undefined : useInStock();
+/** true: can be bought. false: out of stock. undefined: not known yet (the product or the stock is still loading). */
+const canBuy = computed(() => {
+  if (!fromShopify) return inStock?.value;
+  const p = product.value;
+  return p && "availableForSale" in p ? p.availableForSale : undefined;
+});
+
 function addToCart() {
   const p = product.value;
-  if (!p?.availableForSale) return;
+  if (!p || !canBuy.value) return;
   cart.addItem({
     variantId: p.variantId,
     name: p.title,
@@ -245,18 +254,17 @@ function addToCart() {
           </dl>
         </template>
 
-        <!-- With Shopify the button fills the cart; without it, it is a link to the checkout page. -->
+        <!-- With Shopify the button fills the cart; without it, it is a link to the checkout page.
+             Until stock is known it is disabled but keeps its buying label, so only a real "no" says "Out of Stock". -->
         <UButton
           variant="cta"
           class="mt-auto disabled:pointer-events-none disabled:opacity-50"
-          :to="
-            !fromShopify && product?.availableForSale ? '/checkout' : undefined
-          "
-          :disabled="!product?.availableForSale"
+          :to="!fromShopify && canBuy ? '/checkout' : undefined"
+          :disabled="!canBuy"
           @click="fromShopify && addToCart()"
         >
           {{
-            product && !product.availableForSale
+            canBuy === false
               ? "Out of Stock"
               : fromShopify
                 ? "Add to Cart"

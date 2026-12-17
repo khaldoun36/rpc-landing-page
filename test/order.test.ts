@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { normalizeUaeMobile, validateOrder } from "../shared/utils/order.ts";
-import { localProduct } from "../shared/utils/product.ts";
+import { productStock } from "../shared/utils/product.ts";
 import worker from "../worker.ts";
 
 const VALID = {
@@ -59,17 +59,16 @@ test("validateOrder requires everything but the notes and tidies what it accepts
   assert.ok(validateOrder({ ...VALID, name: 42 }).errors.name);
 });
 
-// A stand-in for the Worker's bindings: `saved` is the orders table (by reference, as the upsert leaves it),
-// `emails` what was handed to the email binding, `pending` what was handed to waitUntil.
+// A stand-in for the Worker's bindings: `saved` is the orders table (by reference), `emails` what was handed to
+// the email binding, `pending` what was handed to waitUntil. `taken` is how many orders the current stock has
+// already had before the test starts; the insert is refused, as the real statement is, once stock is used up.
 type Email = {
   to: string;
   from: { email: string };
   subject: string;
   text: string;
 };
-function setup(overrides: object = {}) {
-  // In stock for every test, whatever the shop's real setting is today.
-  localProduct.availableForSale = true;
+function setup(overrides: object = {}, taken = 0) {
   const saved = new Map<string, Record<string, unknown>>();
   const emails: Email[] = [];
   const pending: Promise<unknown>[] = [];
@@ -78,18 +77,25 @@ function setup(overrides: object = {}) {
     ORDERS_DB: {
       prepare: (sql: string) => ({
         bind: (...values: unknown[]) => ({
+          first: async () => ({ taken: taken + saved.size }),
           run: async () => {
+            if (sql.startsWith("UPDATE orders SET email_status")) {
+              const [email_status, reference] = values as [string, string];
+              saved.set(reference, { ...saved.get(reference), email_status });
+              return { meta: { changes: 1 } };
+            }
+            // INSERT … SELECT <a value per column> WHERE (orders since ?) < ?
             const columns = /\(([^)]+)\)/.exec(sql)![1]!.split(", ");
-            assert.equal(values.length, columns.length, sql);
+            assert.equal(values.length, columns.length + 2, sql);
+            const [since, quantity] = values.slice(-2);
+            assert.equal(since, productStock.since);
+            if (taken + saved.size >= Number(quantity))
+              return { meta: { changes: 0 } };
             const row = Object.fromEntries(
               columns.map((c, i) => [c, values[i]]),
             );
-            // The upsert only ever changes email_status on a row that exists.
-            const old = saved.get(String(row.reference));
-            saved.set(
-              String(row.reference),
-              old ? { ...old, email_status: row.email_status } : row,
-            );
+            saved.set(String(row.reference), row);
+            return { meta: { changes: 1 } };
           },
         }),
       }),
@@ -114,8 +120,14 @@ function setup(overrides: object = {}) {
       env as never,
       { waitUntil: (p: Promise<unknown>) => void pending.push(p) },
     );
+  const get = (path: string) =>
+    worker.fetch(
+      new Request(`https://roastedpositivity.club${path}`),
+      env as never,
+      { waitUntil() {} },
+    );
   const records = () => [...saved.values()];
-  return { saved, emails, pending, post, records };
+  return { saved, emails, pending, post, get, records };
 }
 
 // What the email binding does when it can't send: it throws an Error that has a `code`.
@@ -215,6 +227,7 @@ test("if the order can't be saved, the email decides", async (t) => {
       }),
     },
   };
+  // The order is still taken: it can't be counted against stock while the database is down.
   assert.equal((await setup(noStorage).post(VALID)).status, 200);
   const neither = { ...noStorage, ...emailFails("E_INTERNAL_SERVER_ERROR") };
   assert.equal((await setup(neither).post(VALID)).status, 502);
@@ -248,15 +261,51 @@ test("bad requests are turned away before anything is saved or sent", async () =
   assert.equal(emails.length + limited.emails.length, 0);
 });
 
-test("out of stock: orders are refused and nothing is saved or sent", async () => {
-  const { saved, emails, pending, post } = setup();
-  localProduct.availableForSale = false;
+test("stock: exactly the stocked number of orders is taken, then orders are refused", async (t) => {
+  t.mock.method(console, "log", () => {});
+  const { quantity } = productStock;
+  assert.ok(quantity > 0, "the shop is stocked");
+  // All but one bag are already ordered: one more goes through, the next is refused.
+  const { saved, emails, pending, post, get } = setup({}, quantity - 1);
+  assert.deepEqual(await (await get("/api/stock")).json(), { available: true });
 
-  const res = await post(VALID);
-  assert.equal(res.status, 409);
-  assert.match(((await res.json()) as { error: string }).error, /out of stock/);
+  assert.equal((await post(VALID)).status, 200);
+  assert.deepEqual(await (await get("/api/stock")).json(), {
+    available: false,
+  });
+  const refused = await post(VALID);
+  assert.equal(refused.status, 409);
+  assert.match(
+    ((await refused.json()) as { error: string }).error,
+    /out of stock/,
+  );
+
   await Promise.all(pending);
-  assert.equal(saved.size + emails.length, 0);
+  assert.equal(saved.size, 1);
+  assert.equal(emails.length, 1, "a refused order sends no email");
+});
+
+test("/api/stock answers yes or no only, and yes when stock can't be read", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const fresh = await setup().get("/api/stock");
+  assert.equal(fresh.status, 200);
+  assert.equal(fresh.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await fresh.json(), { available: true });
+
+  const broken = {
+    ORDERS_DB: {
+      prepare: () => ({
+        bind: () => ({
+          first: async () => {
+            throw new Error("D1 down");
+          },
+        }),
+      }),
+    },
+  };
+  assert.deepEqual(await (await setup(broken).get("/api/stock")).json(), {
+    available: true,
+  });
 });
 
 test("/api/orders only takes POST; every other path still goes to the files", async () => {

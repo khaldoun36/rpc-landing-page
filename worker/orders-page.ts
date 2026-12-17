@@ -22,7 +22,8 @@ export const ORDERS_PAGE_HTML = String.raw`<!doctype html>
       button { background: var(--ink); color: var(--paper); cursor: pointer; }
       button:disabled { opacity: 0.5; cursor: default; }
       :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-      #count { font-size: 13px; }
+      #count, #stock { font-size: 13px; }
+      #stock { margin: -8px 0 16px; }
       .scroll { overflow-x: auto; border: 1px solid var(--ink); }
       table { width: 100%; min-width: 760px; border-collapse: collapse; }
       th, td { padding: 10px 12px; border-bottom: 1px solid var(--ink); text-align: left; vertical-align: top; }
@@ -36,6 +37,7 @@ export const ORDERS_PAGE_HTML = String.raw`<!doctype html>
   <body>
     <main>
       <h1>Orders</h1>
+      <p id="stock" role="status"></p>
       <div class="bar">
         <input id="search" type="search" placeholder="Search name, phone, order ID, area…" aria-label="Search orders" autocomplete="off" />
         <button id="export" type="button" disabled>Export CSV</button>
@@ -142,6 +144,9 @@ export const ORDERS_PAGE_HTML = String.raw`<!doctype html>
           })
           .then(function (data) {
             orders = data.orders;
+            document.getElementById("stock").textContent = data.stock.left > 0
+              ? data.stock.left + " of " + data.stock.quantity + " left in stock"
+              : "Out of stock: all " + data.stock.quantity + " have been ordered";
             render();
           })
           .catch(function () {

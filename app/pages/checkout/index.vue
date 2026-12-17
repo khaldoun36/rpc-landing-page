@@ -18,6 +18,8 @@ const form = reactive({
   notes: "",
   website: "", // honeypot: hidden from people, so only bots fill it in
 });
+// Asked from the Worker once the page is open; the form shows until the answer is a definite "no".
+const inStock = useInStock();
 const errors = ref<OrderErrors>({});
 const formError = ref("");
 const submitting = ref(false);
@@ -99,7 +101,7 @@ const control =
       <!-- Out of stock: nobody should fill in the form only to be refused, so it gives way to a notice.
            (The homepage button isn't a link then, but this page can still be opened directly.) -->
       <div
-        v-if="!localProduct.availableForSale"
+        v-if="inStock === false"
         class="mt-8 flex flex-col items-start gap-6 border-t pt-6"
       >
         <p role="status" class="text-lg">

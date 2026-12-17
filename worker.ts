@@ -2,7 +2,7 @@
 // hostnames to the canonical one, it takes orders from the checkout page (POST /api/orders) while Shopify is off,
 // and it serves the private orders page to people signed in through Cloudflare Access.
 import { validateOrder, type OrderDetails } from "./shared/utils/order.ts";
-import { localProduct } from "./shared/utils/product.ts";
+import { localProduct, productStock as stock } from "./shared/utils/product.ts";
 import { accessIdentity, type AccessConfig } from "./worker/access.ts";
 import { ORDERS_PAGE_HTML } from "./worker/orders-page.ts";
 
@@ -47,8 +47,9 @@ type OrderRow = Record<(typeof ORDER_COLUMNS)[number], string | number>;
 
 interface Statement {
   bind(...values: unknown[]): Statement;
-  run(): Promise<unknown>;
+  run(): Promise<{ meta: { changes: number } }>;
   all(): Promise<{ results: unknown[] }>;
+  first<T>(): Promise<T | null>;
 }
 
 interface Env extends AccessConfig {
@@ -131,8 +132,31 @@ async function sendOrderEmail(env: Env, subject: string, text: string) {
   }
 }
 
-/** POST /api/orders: saves the order, emails it to the shop, and answers `{ reference }` so the page can send the
- *  customer to pay. A failed email never fails the order: it is saved first. */
+/** How many bags of the current stock are still free: every order placed since `stock.since` takes one. */
+async function stockLeft(env: Env) {
+  if (stock.quantity <= 0) return 0;
+  const row = await env.ORDERS_DB.prepare(
+    "SELECT COUNT(*) AS taken FROM orders WHERE placed_at >= ?",
+  )
+    .bind(stock.since)
+    .first<{ taken: number }>();
+  return Math.max(0, stock.quantity - (row?.taken ?? 0));
+}
+
+/** GET /api/stock: whether the product can be ordered right now, so the prerendered pages can show "Buy Now" or
+ *  "Out of Stock". Only yes or no: how many are left is the shop's business (the orders page shows it). */
+async function stockStatus(env: Env) {
+  try {
+    return json(200, { available: (await stockLeft(env)) > 0 });
+  } catch (error) {
+    // Can't tell: let people try. Placing the order is where stock is really enforced.
+    console.error("Stock not read", String(error));
+    return json(200, { available: true });
+  }
+}
+
+/** POST /api/orders: saves the order if there is stock, emails it to the shop, and answers `{ reference }` so the
+ *  page can send the customer to pay. A failed email never fails the order: it is saved first. */
 async function placeOrder(request: Request, env: Env, ctx: Context) {
   // JSON only: another website can't make a visitor's browser post JSON here without a CORS preflight, which fails.
   if (!request.headers.get("content-type")?.includes("application/json"))
@@ -152,10 +176,6 @@ async function placeOrder(request: Request, env: Env, ctx: Context) {
   // Honeypot: people never see this field, bots fill it in. Answer as if it worked.
   if (input.website) return json(200, { reference: "RPC-00000" });
 
-  if (!localProduct.availableForSale)
-    return json(409, {
-      error: "Sorry, we're out of stock right now. Please check back soon.",
-    });
   const { values, errors } = validateOrder(input);
   if (Object.keys(errors).length) return json(422, { errors });
 
@@ -171,15 +191,26 @@ async function placeOrder(request: Request, env: Env, ctx: Context) {
     payment_status: "pending",
     email_status: "pending",
   };
-  // One statement for both writes: the first inserts the order, the second (same reference) records how the
-  // email went. The column names are constants from this file; every value is bound, never spliced into the SQL.
+  // The order is only inserted while fewer than `stock.quantity` orders have been placed since `stock.since`.
+  // Counting and inserting are one statement, so two customers can never both get the last bag.
+  // The column names are constants from this file; every value is bound, never spliced into the SQL.
   const save = () =>
     env.ORDERS_DB.prepare(
       `INSERT INTO orders (${ORDER_COLUMNS.join(", ")})
-       VALUES (${ORDER_COLUMNS.map(() => "?").join(", ")})
-       ON CONFLICT (reference) DO UPDATE SET email_status = excluded.email_status`,
+       SELECT ${ORDER_COLUMNS.map(() => "?").join(", ")}
+       WHERE (SELECT COUNT(*) FROM orders WHERE placed_at >= ?) < ?`,
     )
-      .bind(...ORDER_COLUMNS.map((column) => record[column]))
+      .bind(
+        ...ORDER_COLUMNS.map((column) => record[column]),
+        stock.since,
+        stock.quantity,
+      )
+      .run();
+  const saveEmailResult = () =>
+    env.ORDERS_DB.prepare(
+      "UPDATE orders SET email_status = ? WHERE reference = ?",
+    )
+      .bind(record.email_status, reference)
       .run();
   const notify = async () => {
     const result = await sendOrderEmail(
@@ -196,11 +227,13 @@ async function placeOrder(request: Request, env: Env, ctx: Context) {
     return sent;
   };
 
+  let inserted: boolean;
   try {
-    await save();
+    inserted = (await save()).meta.changes > 0;
   } catch (error) {
     // A failed write never fails the order by itself. But the email is then the only copy, so wait for it, and
     // fail the order only if that fails too: the customer retries instead of paying for an order nobody received.
+    // (Stock can't be checked or counted while the database is down, so this order is on top of it.)
     console.error("Order not saved", String(error), JSON.stringify(record));
     return (await notify())
       ? json(200, { reference })
@@ -208,10 +241,14 @@ async function placeOrder(request: Request, env: Env, ctx: Context) {
           error: "We couldn't place your order. Please try again.",
         });
   }
+  if (!inserted)
+    return json(409, {
+      error: "Sorry, we're out of stock right now. Please check back soon.",
+    });
   // Saved: answer now, and send the email (then record its result) in the background.
   ctx.waitUntil(
     notify()
-      .then(save)
+      .then(saveEmailResult)
       .catch((error) => console.error("Order update failed", String(error))),
   );
   return json(200, { reference });
@@ -255,10 +292,16 @@ async function ordersPage(request: Request, env: Env, route: "page" | "data") {
       },
     });
   // shortcut: the newest 1,000 orders in one answer, searched in the browser; page through them when there are more.
-  const { results } = await env.ORDERS_DB.prepare(
-    `SELECT ${ORDER_COLUMNS.join(", ")} FROM orders ORDER BY placed_at DESC LIMIT 1000`,
-  ).all();
-  return Response.json({ orders: results }, { headers: PRIVATE_HEADERS });
+  const [{ results }, left] = await Promise.all([
+    env.ORDERS_DB.prepare(
+      `SELECT ${ORDER_COLUMNS.join(", ")} FROM orders ORDER BY placed_at DESC LIMIT 1000`,
+    ).all(),
+    stockLeft(env),
+  ]);
+  return Response.json(
+    { orders: results, stock: { quantity: stock.quantity, left } },
+    { headers: PRIVATE_HEADERS },
+  );
 }
 
 export default {
@@ -269,6 +312,10 @@ export default {
     if (pathname === "/api/orders")
       return request.method === "POST"
         ? placeOrder(request, env, ctx)
+        : json(405, { error: "Method not allowed." });
+    if (pathname === "/api/stock")
+      return request.method === "GET"
+        ? stockStatus(env)
         : json(405, { error: "Method not allowed." });
     const route = ordersRoute(pathname, env);
     if (route) return ordersPage(request, env, route);

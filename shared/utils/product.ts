@@ -6,9 +6,6 @@ export const localProduct = {
   // Must equal the fixed amount of the Ziina link below: the link, not this number, is what charges the customer.
   price: 8900,
   paymentUrl: "https://pay.ziina.com/roastedpositivi/fNgbGICf1?source=app",
-  // false shows "Out of Stock" on the homepage, replaces the checkout form with a notice and makes the Worker refuse
-  // new orders. Set it back to true when stock returns, then rebuild and redeploy.
-  availableForSale: false,
   tastingNotes: ["Creamy", "Cacao Nibs", "Chocolate Finish"],
   roastLevel: 5, // 1 (light) to 7 (dark)
   roastLabel: "Medium-Dark Roast",
@@ -39,3 +36,10 @@ export const localProduct = {
     height: 1600,
   },
 };
+
+/** How many bags can be ordered. The Worker takes `quantity` orders placed from `since` (UTC) onwards and then
+ *  refuses the rest; the pages ask it (GET /api/stock) and switch to "Out of Stock" by themselves.
+ *  To restock: set `quantity` to the number of bags you have and `since` to the current time, then redeploy.
+ *  0 closes the shop. An order takes a bag as soon as it is placed, paid or not; deleting its row gives it back.
+ *  Its own export, not part of localProduct, so that the pages' JavaScript doesn't carry the number. */
+export const productStock = { quantity: 10, since: "2026-12-17T08:44:45.858Z" };
