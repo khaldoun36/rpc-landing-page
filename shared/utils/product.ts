@@ -6,8 +6,9 @@ export const localProduct = {
   // Must equal the fixed amount of the Ziina link below: the link, not this number, is what charges the customer.
   price: 8900,
   paymentUrl: "https://pay.ziina.com/roastedpositivi/fNgbGICf1?source=app",
-  // false shows "Sold Out" and stops new orders.
-  availableForSale: true,
+  // false shows "Out of Stock" on the homepage, replaces the checkout form with a notice and makes the Worker refuse
+  // new orders. Set it back to true when stock returns, then rebuild and redeploy.
+  availableForSale: false,
   tastingNotes: ["Creamy", "Cacao Nibs", "Chocolate Finish"],
   roastLevel: 5, // 1 (light) to 7 (dark)
   roastLabel: "Medium-Dark Roast",

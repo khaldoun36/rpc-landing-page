@@ -153,7 +153,9 @@ async function placeOrder(request: Request, env: Env, ctx: Context) {
   if (input.website) return json(200, { reference: "RPC-00000" });
 
   if (!localProduct.availableForSale)
-    return json(409, { error: "Sorry, this drop has sold out." });
+    return json(409, {
+      error: "Sorry, we're out of stock right now. Please check back soon.",
+    });
   const { values, errors } = validateOrder(input);
   if (Object.keys(errors).length) return json(422, { errors });
 

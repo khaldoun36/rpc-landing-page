@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { normalizeUaeMobile, validateOrder } from "../shared/utils/order.ts";
+import { localProduct } from "../shared/utils/product.ts";
 import worker from "../worker.ts";
 
 const VALID = {
@@ -67,6 +68,8 @@ type Email = {
   text: string;
 };
 function setup(overrides: object = {}) {
+  // In stock for every test, whatever the shop's real setting is today.
+  localProduct.availableForSale = true;
   const saved = new Map<string, Record<string, unknown>>();
   const emails: Email[] = [];
   const pending: Promise<unknown>[] = [];
@@ -243,6 +246,17 @@ test("bad requests are turned away before anything is saved or sent", async () =
   await Promise.all(pending);
   assert.equal(saved.size + limited.saved.size, 0);
   assert.equal(emails.length + limited.emails.length, 0);
+});
+
+test("out of stock: orders are refused and nothing is saved or sent", async () => {
+  const { saved, emails, pending, post } = setup();
+  localProduct.availableForSale = false;
+
+  const res = await post(VALID);
+  assert.equal(res.status, 409);
+  assert.match(((await res.json()) as { error: string }).error, /out of stock/);
+  await Promise.all(pending);
+  assert.equal(saved.size + emails.length, 0);
 });
 
 test("/api/orders only takes POST; every other path still goes to the files", async () => {

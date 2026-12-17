@@ -66,7 +66,7 @@ The payment status never changes by itself: the site can't hear back from Ziina,
 
 Orders hold customers' names, phone numbers and addresses. Delete rows you no longer need (`pnpm exec wrangler d1 execute rpc-orders --remote --command "DELETE FROM orders WHERE reference = 'RPC-…'"`).
 
-To change the product, its price or its photos, edit `shared/utils/product.ts`. The price there must match the amount of the Ziina link, because the link is what charges the customer.
+To change the product, its price or its photos, edit `shared/utils/product.ts`. To mark it out of stock, set `availableForSale` to `false` there and redeploy: the homepage button, the checkout page and the Worker all follow it. The price there must match the amount of the Ziina link, because the link is what charges the customer.
 
 ## Secrets
 

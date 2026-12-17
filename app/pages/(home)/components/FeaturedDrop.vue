@@ -257,7 +257,7 @@ function addToCart() {
         >
           {{
             product && !product.availableForSale
-              ? "Sold Out"
+              ? "Out of Stock"
               : fromShopify
                 ? "Add to Cart"
                 : "Buy Now"

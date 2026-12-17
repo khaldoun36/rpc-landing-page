@@ -96,8 +96,21 @@ const control =
         </p>
       </section>
 
+      <!-- Out of stock: nobody should fill in the form only to be refused, so it gives way to a notice.
+           (The homepage button isn't a link then, but this page can still be opened directly.) -->
+      <div
+        v-if="!localProduct.availableForSale"
+        class="mt-8 flex flex-col items-start gap-6 border-t pt-6"
+      >
+        <p role="status" class="text-lg">
+          We're out of stock right now. Check back soon.
+        </p>
+        <UButton to="/" variant="cta">Back to Home</UButton>
+      </div>
+
       <!-- novalidate: the checks and their messages are ours (shared/utils/order.ts), the same ones the server runs. -->
       <form
+        v-else
         novalidate
         class="mt-8 flex flex-col gap-6"
         @submit.prevent="submit"
