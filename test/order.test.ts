@@ -308,6 +308,22 @@ test("/api/stock answers yes or no only, and yes when stock can't be read", asyn
   });
 });
 
+test("a Shopify build, which has no checkout page, takes no orders", async () => {
+  const { saved, emails, pending, post } = setup({
+    ASSETS: {
+      fetch: async (request: Request) =>
+        new Response(null, {
+          status: new URL(request.url).pathname === "/checkout" ? 404 : 200,
+        }),
+    },
+  });
+  const res = await post(VALID);
+  assert.equal(res.status, 410);
+  assert.match(((await res.json()) as { error: string }).error, /closed/);
+  await Promise.all(pending);
+  assert.equal(saved.size + emails.length, 0);
+});
+
 test("/api/orders only takes POST; every other path still goes to the files", async () => {
   const env = { ASSETS: { fetch: async () => new Response("asset") } } as never;
   const ctx = { waitUntil() {} };

@@ -70,7 +70,7 @@ type CartPayload = {
 type LineInput = { merchandiseId: string; quantity: number };
 
 // Starts empty on server and client alike, so hydration always matches; app/plugins/cart-storage.client.ts
-// restores the saved items and cart ID after mount, then calls refresh().
+// restores the saved items and cart ID after mount (mirror()), then calls refresh().
 //
 // Edits change `items` at once (the drawer stays instant), then sync() brings the Shopify cart in line with them.
 // Once no edit is pending, the Shopify cart replaces `items` and `cost`: Shopify is the source of truth.
@@ -241,7 +241,16 @@ export const useCartStore = defineStore("cart", () => {
     return running;
   }
 
-  /** Re-reads the stored cart from Shopify (page load, another tab). A cart Shopify no longer has is cleared:
+  /** Shows a saved cart as it is, without asking Shopify: on page load (refresh() follows), and when another
+   *  tab has changed the cart. That tab is the one talking to Shopify; the next edit made here re-reads the cart. */
+  function mirror(saved: CartItem[], id: string | null) {
+    items.value = saved;
+    cartId.value = id;
+    cost.value = null; // unknown here, so the totals are the items' own sum
+    remote = null;
+  }
+
+  /** Re-reads the stored cart from Shopify on page load. A cart Shopify no longer has is cleared:
    *  usually it was checked out, and bought items must not come back. The next add creates a new cart. */
   async function refresh() {
     remote = null;
@@ -319,6 +328,7 @@ export const useCartStore = defineStore("cart", () => {
     addItem,
     updateQuantity,
     removeItem,
+    mirror,
     refresh,
     checkout,
   };

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Storefront for Roasted Positivity Club: Nuxt 4 (`app/` is the srcDir), Tailwind v4, Nuxt UI in unstyled mode, Pinia and `@nuxt/content` v3. Deployed as a static site on Cloudflare, behind one small Worker. It sells direct (own checkout page, payment on Ziina) or through Shopify's Storefront API, chosen by `USE_SHOPIFY`. Use pnpm. Prefer the smallest change that fully solves the task (`.claude/skills/ponytail`).
+Storefront for Roasted Positivity Club: Nuxt 4 (`app/` is the srcDir), Tailwind v4, Nuxt UI in unstyled mode, Pinia and `@nuxt/content` v3. Deployed as a static site on Cloudflare, behind one small Worker. It sells through Shopify's Storefront API, or direct as a fallback (own checkout page, payment on Ziina), chosen by `USE_SHOPIFY`. Use pnpm. Prefer the smallest change that fully solves the task (`.claude/skills/ponytail`).
 
 ## Commands
 
@@ -11,14 +11,16 @@ Storefront for Roasted Positivity Club: Nuxt 4 (`app/` is the srcDir), Tailwind 
 ## Hosting
 
 - `nitro.preset` is pinned to `static`: every page is prerendered and Nuxt runs nothing on a server. Don't add `server/` routes or per-request rendering without changing that.
-- `runtimeConfig.public.shopify` comes from `NUXT_PUBLIC_SHOPIFY_*` in `.env` and is written into the HTML at build time. A build without those values fails on purpose (the `nitro:build:before` hook in `nuxt.config.ts`).
+- `runtimeConfig.public.shopify` comes from `NUXT_PUBLIC_SHOPIFY_*` in `.env` and is written into the HTML at build time. A Shopify build without those values fails on purpose (the `nitro:build:before` hook in `nuxt.config.ts`).
 - `worker.ts` is the only code that runs on Cloudflare: it redirects the other three hostnames to `roastedpositivity.club`, takes orders at `POST /api/orders`, serves the private orders page, and passes everything else to the files. `pnpm dev` doesn't run it, so test orders with `pnpm preview`. To change the canonical hostname, change it there, in `test/worker.test.ts`, and move it to the top of `routes` in `wrangler.jsonc` (`wrangler dev` presents requests as the first route's hostname).
 - `wrangler.jsonc` serves `.output/public` as Workers static assets. Files under `/_nuxt/` skip the Worker, which keeps them free of the plan's daily request limit. `public/_headers` sets caching; `public/.assetsignore` keeps `.DS_Store` out of deploys.
 - Client-side navigation reads the prerendered `_payload.json` files. A Content query that runs in the browser instead (a page that wasn't prerendered, such as an unknown story slug) downloads a 1 MB SQLite build. The prerenderer finds pages by following links, so every content page must be linked from another page.
 
 ## Direct sales and the Shopify switch
 
-- `USE_SHOPIFY` (`.env` or the build environment, read at build time in `nuxt.config.ts`) is the only switch. Anything but `true` means direct sales. It reaches the app as `useRuntimeConfig().public.useShopify`. Keep both paths working: the Shopify code is switched off, not removed.
+- `USE_SHOPIFY` (`.env` or the build environment, read at build time in `nuxt.config.ts`) is the only switch. Anything but `false` means Shopify; `false` is the direct-sales fallback. Keep both paths working: the direct code is switched off, not removed.
+- The switch reaches the app as the constant `import.meta.env.USE_SHOPIFY` (a Vite `define`), so the bundler drops the code of the path that is off. Read it into a plain `const`, never through runtime config, or a Shopify build ships the local product and its payment link again.
+- The Worker has no switch of its own: `sellsDirect()` in `worker.ts` asks the deployed files for `/checkout` and refuses orders when it isn't there, so the Worker always follows the build it was deployed with.
 - Direct: `FeaturedDrop` shows `localProduct` (`shared/utils/product.ts`) and its button links to `/checkout`; the header has no cart; the cart plugin does nothing. With Shopify on, `/checkout` is left out of the build by `pages.pattern`.
 - `shared/utils/` is imported by both the app (auto-imported) and `worker.ts` (relative imports, with the `.ts` extension so `node --test` can run them). Keep it free of Nuxt and browser APIs.
 - The server never trusts the page: `worker.ts` re-runs `validateOrder` and takes the product and price from `localProduct`, not from the request.
@@ -55,5 +57,7 @@ Storefront for Roasted Positivity Club: Nuxt 4 (`app/` is the srcDir), Tailwind 
 - Never read `localStorage` inside the store. `app/plugins/cart-storage.client.ts` restores the cart after `app:mounted`, so hydration matches the prerendered empty cart.
 - Form controls are native `<input>`, `<select>` and `<textarea>` (see `app/pages/checkout/`); only links and buttons go through `UButton`.
 - Shopify is called only from the browser (`useShopify()`, plain `$fetch`, no SDK). `FeaturedDrop` fetches with `server: false`, so a build never bakes in a price or stock level. Only the public Storefront token may be used anywhere.
+- For the same reason a Shopify build's home page gets the product's title and description in the browser. Its HTML, which link previews read, carries the site-wide ones from `app.head` in `nuxt.config.ts`.
+- Cart in several tabs: a tab that hears another tab's change (the `storage` event) only copies it with `cart.mirror()`. It makes no Shopify request and saves nothing back. Anything more sets open tabs off against each other; with three tabs, one click became thousands of requests.
 - Footer: the Spotify iframe is 24px taller than its 352px `overflow-hidden` frame and shifted up 12px, which crops the player's rounded corners.
 - There are no real stories yet. The `community-story-NN.md` files are templates that `content.config.ts` excludes, so the homepage section and `/stories` show `StoriesComingSoon` in place of the cards. A story file under any other name brings the cards back. The footer's social links are still placeholders.

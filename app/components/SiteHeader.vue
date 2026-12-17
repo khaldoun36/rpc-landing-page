@@ -2,7 +2,7 @@
 import { useBodyScrollLock } from "reka-ui";
 
 // The cart only exists with Shopify; direct sales go from the product straight to /checkout.
-const hasCart = useRuntimeConfig().public.useShopify;
+const hasCart: boolean = import.meta.env.USE_SHOPIFY;
 const cart = useCartStore();
 const {
   items,
@@ -157,7 +157,7 @@ if (import.meta.client) {
                   more for free shipping
                 </template>
                 -->
-                <!-- "Second bag" assumes AED 99 bags: two clear the AED 150 threshold. Emoji hidden from screen readers. -->
+                <!-- "Second bag" assumes AED 89 bags: two clear the AED 150 threshold. Emoji hidden from screen readers. -->
                 <template v-else>
                   Got a coffee buddy? Grab them a bag and shipping's on us
                   <span aria-hidden="true">🎁</span>

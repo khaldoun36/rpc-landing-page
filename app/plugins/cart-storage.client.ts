@@ -1,6 +1,7 @@
 // Persists cart items and the Shopify cart ID (not drawer state) in localStorage. Client-only, and restored on
 // `app:mounted`, i.e. after hydration, so the first client render matches the server's empty cart: no hydration
 // mismatch. After restoring, the store re-reads the cart from Shopify, which has the final say.
+// Other open tabs follow along through the `storage` event, by copying what was saved and nothing more.
 const KEY = "rpc:cart";
 const ID_KEY = "rpc:cart:id";
 
@@ -42,37 +43,40 @@ const readId = (): string | null => {
 
 export default defineNuxtPlugin((nuxtApp) => {
   // No cart while Shopify is off; restoring one would also call a Shopify that isn't configured.
-  if (!useRuntimeConfig().public.useShopify) return;
+  if (!import.meta.env.USE_SHOPIFY) return;
   const cart = useCartStore();
 
-  const restore = () => {
-    cart.items = readItems();
-    cart.cartId = readId();
-    cart.refresh();
-  };
-
   nuxtApp.hook("app:mounted", () => {
-    restore();
+    cart.mirror(readItems(), readId());
+    cart.refresh();
 
+    // True while this tab copies another tab's change, so that the copy isn't saved straight back.
+    let mirroring = false;
     watch(
-      () => [cart.items, cart.cartId] as const,
+      () => [JSON.stringify(cart.items), cart.cartId] as const,
       ([items, id]) => {
+        if (mirroring) return;
         try {
-          localStorage.setItem(KEY, JSON.stringify(items));
+          localStorage.setItem(KEY, items);
           if (id) localStorage.setItem(ID_KEY, id);
           else localStorage.removeItem(ID_KEY);
         } catch {
           // Storage full or blocked (e.g. some private modes): the cart still works for this visit.
         }
       },
-      { deep: true },
+      // The save runs inside the change that caused it; a later flush couldn't tell `mirroring` changes apart.
+      { flush: "sync" },
     );
 
-    // Another tab changed the cart (or cleared all storage: key is null). Writing the same value back from
-    // the watch above does not fire another storage event, so tabs can't ping-pong.
+    // Another tab changed the cart (or cleared all storage: key is null). This tab copies it and does nothing
+    // else: no Shopify request, nothing saved. A tab that answers a change with a request and a save of its own
+    // sets the other tabs off again, and with three tabs open one click became thousands of requests.
     window.addEventListener("storage", (event) => {
-      if (event.key === KEY || event.key === ID_KEY || event.key === null)
-        restore();
+      if (event.key !== KEY && event.key !== ID_KEY && event.key !== null)
+        return;
+      mirroring = true;
+      cart.mirror(readItems(), readId());
+      mirroring = false;
     });
   });
 });

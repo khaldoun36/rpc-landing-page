@@ -28,7 +28,7 @@ interface ProductResponse {
 }
 
 // false: the product is the local one (shared/utils/product.ts) and the button goes to /checkout.
-const fromShopify = useRuntimeConfig().public.useShopify;
+const fromShopify: boolean = import.meta.env.USE_SHOPIFY;
 const shopify = useShopify();
 const cart = useCartStore();
 

@@ -1,7 +1,7 @@
-// The one switch for how the shop sells. Unset or anything but "true": direct sales (product from
-// shared/utils/product.ts, the /checkout page, payment on Ziina). USE_SHOPIFY=true in .env or the build
-// environment: product, cart and checkout come from Shopify again. It is read at build time, so rebuild and redeploy.
-const USE_SHOPIFY = process.env.USE_SHOPIFY === "true";
+// The one switch for how the shop sells. Unset, or anything but "false": product, cart and checkout come from Shopify.
+// USE_SHOPIFY=false in .env or the build environment: the direct-sales fallback (product from
+// shared/utils/product.ts, the /checkout page, payment on Ziina). It is read at build time, so rebuild and redeploy.
+const USE_SHOPIFY = process.env.USE_SHOPIFY !== "false";
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -11,8 +11,18 @@ export default defineNuxtConfig({
   modules: ["@nuxt/ui", "@pinia/nuxt", "@nuxt/content"],
   css: ["~/assets/css/main.css"],
   app: {
-    // SVG only (public/favicon.ico was removed). Without this link browsers ask for /favicon.ico and get a 404.
     head: {
+      // For pages without their own: the 404 page, and with Shopify on the home page, whose title and description
+      // are the product's and only arrive in the browser. Link previews don't run JavaScript, so they show these.
+      title: "Roasted Positivity Club",
+      meta: [
+        {
+          name: "description",
+          content:
+            "Great coffee, roasted by people who love it and sent straight to your door. No jargon, no homework.",
+        },
+      ],
+      // SVG only (public/favicon.ico was removed). Without this link browsers ask for /favicon.ico and get a 404.
       link: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
     },
   },
@@ -21,9 +31,13 @@ export default defineNuxtConfig({
     // variables on CI) and written into the pages at build time.
     // Public on purpose: the Storefront API is called from the browser with the public token.
     public: {
-      useShopify: USE_SHOPIFY,
       shopify: { storeDomain: "", storefrontToken: "", apiVersion: "" },
     },
+  },
+  // The switch reaches the app as a constant the bundler can see, so a build carries only the code of the path
+  // that is on: a Shopify build has no trace of the local product or its payment link.
+  vite: {
+    define: { "import.meta.env.USE_SHOPIFY": JSON.stringify(USE_SHOPIFY) },
   },
   // Static site: every page is prerendered and served as files (Cloudflare Workers static assets, see wrangler.jsonc).
   // Pinned so a build on Cloudflare's CI, where Nitro would pick its Workers preset, gives the same output.

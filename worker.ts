@@ -1,6 +1,7 @@
 // The site is static files. This Worker does three things before handing over to them: it sends the other
 // hostnames to the canonical one, it takes orders from the checkout page (POST /api/orders) while Shopify is off,
-// and it serves the private orders page to people signed in through Cloudflare Access.
+// and it serves the private orders page to people signed in through Cloudflare Access. The orders page stays
+// with Shopify on: it is where the direct orders are kept.
 import { validateOrder, type OrderDetails } from "./shared/utils/order.ts";
 import { localProduct, productStock as stock } from "./shared/utils/product.ts";
 import { accessIdentity, type AccessConfig } from "./worker/access.ts";
@@ -155,9 +156,24 @@ async function stockStatus(env: Env) {
   }
 }
 
+/** Whether the deployed site sells direct. A Shopify build (USE_SHOPIFY in nuxt.config.ts) has no /checkout page,
+ *  and then no order may be taken either. Asking the files keeps the Worker in step with the pages it was deployed
+ *  with, so there is no second switch to forget. */
+async function sellsDirect(request: Request, env: Env) {
+  const page = await env.ASSETS.fetch(
+    new Request(new URL("/checkout", request.url), { method: "HEAD" }),
+  );
+  return page.ok;
+}
+
 /** POST /api/orders: saves the order if there is stock, emails it to the shop, and answers `{ reference }` so the
  *  page can send the customer to pay. A failed email never fails the order: it is saved first. */
 async function placeOrder(request: Request, env: Env, ctx: Context) {
+  // With Shopify on, only a checkout page left open from before the switch can still post here.
+  if (!(await sellsDirect(request, env)))
+    return json(410, {
+      error: "This checkout has closed. Please start again from the home page.",
+    });
   // JSON only: another website can't make a visitor's browser post JSON here without a CORS preflight, which fails.
   if (!request.headers.get("content-type")?.includes("application/json"))
     return json(415, { error: "Unsupported request." });

@@ -4,8 +4,8 @@ The storefront at [roastedpositivity.club](https://roastedpositivity.club): a st
 
 It can sell in two ways, chosen by one switch:
 
-- **Direct (the default).** The product is the local one in `shared/utils/product.ts`. "Buy Now" opens `/checkout`, the form is posted to the Worker, which saves the order and emails it to the shop, and the customer pays through a fixed-amount Ziina link. One bag per order.
-- **Shopify (`USE_SHOPIFY=true`).** Product, cart and checkout come from Shopify's Storefront API, called straight from the browser.
+- **Shopify (the default).** Product, price, stock, cart and checkout come from Shopify's Storefront API, called straight from the browser. Shopify takes the payment and holds the orders.
+- **Direct (`USE_SHOPIFY=false`), the fallback.** The product is the local one in `shared/utils/product.ts`. "Buy Now" opens `/checkout`, the form is posted to the Worker, which saves the order and emails it to the shop, and the customer pays through a fixed-amount Ziina link. One bag per order.
 
 ## Setup
 
@@ -15,39 +15,42 @@ Needs Node 22.18 or newer and pnpm.
 pnpm install
 ```
 
-Direct sales need no `.env`. To sell through Shopify instead, create a `.env` file (git-ignored) with the switch and the store's public Storefront values, then rebuild and redeploy:
+Create a `.env` file (git-ignored) with the store's public Storefront values:
 
 ```
-USE_SHOPIFY=true
 NUXT_PUBLIC_SHOPIFY_STORE_DOMAIN=<store>.myshopify.com
 NUXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN=<public Storefront API token>
 NUXT_PUBLIC_SHOPIFY_API_VERSION=2026-10
 ```
 
-Remove the `USE_SHOPIFY` line (or set it to anything but `true`) to go back to direct sales. The switch is read when the site is built.
+Shopify supports each API version for about a year (`2026-10` until October 2027) and then answers with a newer one, which can break a query without warning. Move the version on before that.
+
+To fall back to direct sales, add `USE_SHOPIFY=false` to `.env`, then rebuild and redeploy. Remove the line to return to Shopify. The switch is read when the site is built, and each build carries only its own path: a Shopify build has no `/checkout` page and no trace of the local product or its payment link. The Worker follows the build it is deployed with: it takes orders only when the site has the `/checkout` page. A direct build doesn't need the three Shopify values.
 
 ## Commands
 
-| Command           | What it does                                                                  |
-| ----------------- | ----------------------------------------------------------------------------- |
-| `pnpm dev`        | Dev server at http://localhost:3000                                           |
-| `pnpm build`      | Static build into `.output/public`; with Shopify on, fails without its values |
-| `pnpm preview`    | Build, then serve it locally the way Cloudflare does (http://localhost:8787)  |
-| `pnpm test`       | Tests for the price maths, the checkout form rules and the Worker             |
-| `pnpm format`     | Prettier                                                                      |
-| `pnpm run deploy` | Build and publish to Cloudflare                                               |
+| Command           | What it does                                                                 |
+| ----------------- | ---------------------------------------------------------------------------- |
+| `pnpm dev`        | Dev server at http://localhost:3000                                          |
+| `pnpm build`      | Static build into `.output/public`; a Shopify build fails without its values |
+| `pnpm preview`    | Build, then serve it locally the way Cloudflare does (http://localhost:8787) |
+| `pnpm test`       | Tests for the price maths, the checkout form rules and the Worker            |
+| `pnpm format`     | Prettier                                                                     |
+| `pnpm run deploy` | Build and publish to Cloudflare                                              |
 
 ## Deploying
 
-Run `pnpm exec wrangler login` once, then `pnpm run deploy` (not `pnpm deploy`, which is pnpm's own command). It builds with the values in `.env` and uploads the files. `wrangler.jsonc` holds the Worker name and the four hostnames. `worker.ts` redirects three of them to `roastedpositivity.club` and takes orders at `POST /api/orders`.
+Run `pnpm exec wrangler login` once, then `pnpm run deploy` (not `pnpm deploy`, which is pnpm's own command). It builds with the values in `.env` and uploads the files. `wrangler.jsonc` holds the Worker name and the four hostnames. `worker.ts` redirects three of them to `roastedpositivity.club`, serves the private orders page and, with direct sales on, takes orders at `POST /api/orders`.
 
-`pnpm dev` doesn't run the Worker, so placing an order only works under `pnpm preview` or on Cloudflare.
+`pnpm dev` doesn't run the Worker, so placing a direct order only works under `pnpm preview` or on Cloudflare. The Shopify cart works in both.
 
-To deploy from Cloudflare's Workers Builds instead, add the three variables as build variables there, with `pnpm run build` as the build command and `npx wrangler deploy` as the deploy command.
+To deploy from Cloudflare's Workers Builds instead, add the three variables (and `USE_SHOPIFY=false`, for direct sales) as build variables there, with `pnpm run build` as the build command and `npx wrangler deploy` as the deploy command.
 
 ## Orders (direct sales)
 
-Every order is saved in the D1 database `rpc-orders` before anything else happens, so an email that fails loses nothing. Each row records whether its email was sent. Failed emails are also in the Worker's logs.
+Orders placed through Shopify are in Shopify's admin. This section is about direct orders, which stay where they are when Shopify is on: the orders page keeps working either way.
+
+Every direct order is saved in the D1 database `rpc-orders` before anything else happens, so an email that fails loses nothing. Each row records whether its email was sent. Failed emails are also in the Worker's logs.
 
 The table is defined in `migrations/`. After adding a migration, run `pnpm exec wrangler d1 migrations apply rpc-orders --remote` (and `--local` for `pnpm preview`).
 
